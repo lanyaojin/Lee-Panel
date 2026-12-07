@@ -175,7 +175,7 @@
       "heroStyleHint": "Customize size, color, and weight for the title, divider, time, and date; leave color empty to auto-adapt",
       "heroStyleReset": "Reset",
       "heroTitleItem": "Title",
-      "heroSepItem": "Divider {'|'}",
+      "heroSepItem": "Divider",
       "heroClockTimeItem": "Time",
       "heroClockDateItem": "Date",
       "fontSizeLabel": "Font size",

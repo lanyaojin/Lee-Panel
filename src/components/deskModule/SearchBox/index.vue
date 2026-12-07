@@ -463,6 +463,17 @@ onBeforeUnmount(() => {
   flex-wrap: wrap;
   gap: 10px;
   box-shadow: var(--sp-control-rest-shadow, none);
+  transition: background-color var(--sp-dur-fast) var(--sp-ease);
+}
+
+.sp-engine-popover:hover {
+  background-color: var(--sp-control-bg-hover);
+}
+
+@media (hover: none) {
+  .sp-engine-popover:hover {
+    background-color: var(--sp-control-bg);
+  }
 }
 
 .sp-engine-new-window {

@@ -11,6 +11,7 @@ export const DEFAULT_BG_MASK_DARK = 0.6
 export const DEFAULT_HERO_TITLE_SIZE_PX = 28
 export const DEFAULT_HERO_TIME_SIZE_PX = 28
 export const DEFAULT_HERO_DATE_SIZE_PX = 15
+export const DEFAULT_HERO_SEP_TEXT = '|'
 export const HERO_TITLE_SIZE_MIN_PX = 12
 export const HERO_TITLE_SIZE_MAX_PX = 72
 export const HERO_TIME_SIZE_MIN_PX = 12
@@ -19,6 +20,30 @@ export const HERO_DATE_SIZE_MIN_PX = 10
 export const HERO_DATE_SIZE_MAX_PX = 48
 
 const SAFE_CSS_COLOR_RE = /^(?:#(?:[0-9a-f]{3}|[0-9a-f]{4}|[0-9a-f]{6}|[0-9a-f]{8})|rgba?\(\s*\d{1,3}(?:\.\d+)?\s*(?:,\s*\d{1,3}(?:\.\d+)?\s*){2}(?:,\s*(?:0|1|0?\.\d+)\s*)?\)|hsla?\(\s*\d{1,3}(?:\.\d+)?(?:deg)?\s*(?:,\s*\d{1,3}(?:\.\d+)?%\s*){2}(?:,\s*(?:0|1|0?\.\d+)\s*)?\))$/i
+
+export function splitGraphemes(text: string): string[] {
+  if (!text)
+    return []
+  const Seg = (Intl as unknown as {
+    Segmenter?: new (locale?: string, options?: { granularity: string }) => {
+      segment: (input: string) => Iterable<{ segment: string }>
+    }
+  }).Segmenter
+  if (typeof Seg === 'function') {
+    const segmenter = new Seg(undefined, { granularity: 'grapheme' })
+    return Array.from(segmenter.segment(text), item => item.segment)
+  }
+  return Array.from(text)
+}
+
+export function sanitizeHeroSepText(raw?: unknown): string {
+  if (typeof raw !== 'string')
+    return ''
+  const trimmed = raw.trim()
+  if (!trimmed)
+    return ''
+  return splitGraphemes(trimmed)[0] || ''
+}
 
 export function sanitizeHeroCssColor(raw?: unknown): string {
   if (typeof raw !== 'string')
@@ -77,6 +102,7 @@ export function defaultStatePanelConfig(): Panel.panelConfig {
     topHeaderTitleSizePx: DEFAULT_HERO_TITLE_SIZE_PX,
     topHeaderTitleColor: '',
     topHeaderTitleBold: true,
+    topHeaderSepText: DEFAULT_HERO_SEP_TEXT,
     topHeaderSepColor: '',
     topHeaderSepBold: false,
     topClockTimeSizePx: DEFAULT_HERO_TIME_SIZE_PX,
@@ -138,6 +164,7 @@ export function normalizePanelConfig(config?: Partial<Panel.panelConfig> | null)
   merged.topHeaderTitleSizePx = clampSpacing(config?.topHeaderTitleSizePx, DEFAULT_HERO_TITLE_SIZE_PX, HERO_TITLE_SIZE_MIN_PX, HERO_TITLE_SIZE_MAX_PX)
   merged.topHeaderTitleColor = sanitizeHeroCssColor(config?.topHeaderTitleColor)
   merged.topHeaderTitleBold = typeof config?.topHeaderTitleBold === 'boolean' ? config.topHeaderTitleBold : true
+  merged.topHeaderSepText = sanitizeHeroSepText(config?.topHeaderSepText) || DEFAULT_HERO_SEP_TEXT
   merged.topHeaderSepColor = sanitizeHeroCssColor(config?.topHeaderSepColor)
   merged.topHeaderSepBold = typeof config?.topHeaderSepBold === 'boolean' ? config.topHeaderSepBold : false
   merged.topClockTimeSizePx = clampSpacing(config?.topClockTimeSizePx, DEFAULT_HERO_TIME_SIZE_PX, HERO_TIME_SIZE_MIN_PX, HERO_TIME_SIZE_MAX_PX)

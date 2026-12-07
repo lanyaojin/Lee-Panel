@@ -175,7 +175,7 @@
       "heroStyleHint": "分別自訂標題、分隔符號、時間與日期的字體大小、顏色與粗細；顏色留空則自動適配目前主題與桌布",
       "heroStyleReset": "恢復預設",
       "heroTitleItem": "標題文字",
-      "heroSepItem": "中間分隔 {'|'}",
+      "heroSepItem": "中間分隔",
       "heroClockTimeItem": "時間",
       "heroClockDateItem": "日期",
       "fontSizeLabel": "字體大小",

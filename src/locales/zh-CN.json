@@ -175,7 +175,7 @@
       "heroStyleHint": "分别自定义标题、分隔符、时间与日期的字体大小、颜色和粗细；颜色留空则自动适配当前主题与壁纸",
       "heroStyleReset": "恢复默认",
       "heroTitleItem": "标题文字",
-      "heroSepItem": "中间分隔 {'|'}",
+      "heroSepItem": "中间分隔",
       "heroClockTimeItem": "时间",
       "heroClockDateItem": "日期",
       "fontSizeLabel": "字体大小",

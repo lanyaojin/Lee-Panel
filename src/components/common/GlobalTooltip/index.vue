@@ -437,14 +437,25 @@ onBeforeUnmount(() => {
   border: 1px solid var(--sp-tooltip-border);
   background-color: var(--sp-tooltip-bg);
   color: var(--sp-tooltip-ink);
-  backdrop-filter: blur(14px);
+  backdrop-filter: var(--sp-floating-blur);
+  -webkit-backdrop-filter: var(--sp-floating-blur);
   box-shadow: var(--sp-shadow-md);
   font-size: 12px;
   font-weight: 500;
   line-height: 1.45;
   word-break: break-word;
   transform: translateY(4px) scale(0.97);
-  transition: transform 140ms var(--sp-ease);
+  transition: transform 140ms var(--sp-ease), background-color var(--sp-dur-fast) var(--sp-ease);
+}
+
+.sp-global-tooltip-inner:hover {
+  background-color: var(--sp-control-bg-hover);
+}
+
+@media (hover: none) {
+  .sp-global-tooltip-inner:hover {
+    background-color: var(--sp-tooltip-bg);
+  }
 }
 
 .sp-global-tooltip.is-bottom .sp-global-tooltip-inner {

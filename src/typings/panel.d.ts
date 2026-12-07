@@ -147,6 +147,7 @@ declare namespace Panel {
         topHeaderTitleSizePx?: number
         topHeaderTitleColor?: string
         topHeaderTitleBold?: boolean
+        topHeaderSepText?: string
         topHeaderSepColor?: string
         topHeaderSepBold?: boolean
         topClockTimeSizePx?: number

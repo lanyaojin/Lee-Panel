@@ -31,6 +31,7 @@
   --sp-control-bg: rgba(255, 255, 255, 0.35);
   --sp-control-bg-hover: rgba(255, 255, 255, 0.55);
   --sp-control-blur: blur(12px);
+  --sp-floating-blur: blur(12px);
   --sp-control-border: #D5DCE6;
   --sp-control-ink: #111827;
   --sp-control-ink-secondary: #4B5563;
@@ -38,7 +39,7 @@
   --sp-control-rest-shadow: none;
   --sp-control-hover-glow: inset 0 0 0 1px rgba(15, 118, 110, 0.56), 0 0 14px rgba(15, 118, 110, 0.24), 0 0 4px rgba(15, 118, 110, 0.16);
   --sp-control-focus-glow: inset 0 0 0 1px rgba(15, 118, 110, 0.56), 0 0 16px rgba(15, 118, 110, 0.32), 0 0 5px rgba(15, 118, 110, 0.20);
-  --sp-tooltip-bg: rgba(255, 255, 255, 0.86);
+  --sp-tooltip-bg: rgba(255, 255, 255, 0.35);
   --sp-tooltip-ink: #111827;
   --sp-tooltip-border: #D5DCE6;
   --sp-icon-surface-bg: rgba(255, 255, 255, 0.35);
@@ -121,6 +122,7 @@
   --sp-control-bg: rgba(30, 37, 48, 0.35);
   --sp-control-bg-hover: rgba(30, 37, 48, 0.55);
   --sp-control-blur: blur(12px);
+  --sp-floating-blur: blur(12px);
   --sp-control-border: rgba(255, 255, 255, 0.18);
   --sp-control-ink: #F3F6FA;
   --sp-control-ink-secondary: rgba(243, 246, 250, 0.76);
@@ -128,7 +130,7 @@
   --sp-control-rest-shadow: none;
   --sp-control-hover-glow: inset 0 0 0 1px rgba(254, 243, 199, 0.45), 0 0 12px rgba(254, 243, 199, 0.18), 0 0 4px rgba(254, 243, 199, 0.12);
   --sp-control-focus-glow: inset 0 0 0 1px rgba(254, 243, 199, 0.45), 0 0 14px rgba(254, 243, 199, 0.24), 0 0 5px rgba(254, 243, 199, 0.16);
-  --sp-tooltip-bg: rgba(30, 37, 48, 0.88);
+  --sp-tooltip-bg: rgba(30, 37, 48, 0.35);
   --sp-tooltip-ink: #F3F6FA;
   --sp-tooltip-border: rgba(255, 255, 255, 0.18);
   --sp-icon-surface-bg: rgba(30, 37, 48, 0.35);
@@ -590,14 +592,179 @@ body {
   font-size: 12.5px !important;
 }
 
+/* 全站弹出式下拉菜单、选择菜单、气泡与轻提示统一跟随控件背景色透明度 */
+.n-dropdown-menu {
+  --n-color: var(--sp-control-bg) !important;
+  --n-option-text-color: var(--sp-control-ink) !important;
+  --n-option-text-color-hover: var(--sp-control-ink) !important;
+  --n-prefix-color: var(--sp-control-ink) !important;
+  --n-suffix-color: var(--sp-control-ink-secondary) !important;
+  --n-option-color-hover: var(--sp-control-subtle) !important;
+  --n-divider-color: var(--sp-control-border) !important;
+  background-color: transparent !important;
+}
+
+/* 使用伪元素承载背景与毛玻璃，避免父菜单建立 Backdrop Root 导致嵌套二级子菜单毛玻璃失效 */
+.n-dropdown-menu::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  box-sizing: border-box;
+  border-radius: inherit;
+  border: 1px solid var(--sp-control-border);
+  background-color: var(--sp-control-bg);
+  backdrop-filter: var(--sp-floating-blur);
+  -webkit-backdrop-filter: var(--sp-floating-blur);
+  transition: background-color var(--sp-dur-fast) var(--sp-ease);
+}
+
+.n-dropdown-menu:not(:has(.sp-move-submenu:hover)):hover::before {
+  background-color: var(--sp-control-bg-hover);
+}
+
+/* 可滚动的二级子菜单无下级子菜单，直接挂在本体避免滚动时伪元素背景露底 */
+.n-dropdown-menu.sp-move-submenu {
+  border: 1px solid var(--sp-control-border);
+  background-color: var(--sp-control-bg) !important;
+  backdrop-filter: var(--sp-floating-blur);
+  -webkit-backdrop-filter: var(--sp-floating-blur);
+}
+
+.n-dropdown-menu.sp-move-submenu:hover {
+  background-color: var(--sp-control-bg-hover) !important;
+}
+
+.n-dropdown-menu.sp-move-submenu::before {
+  display: none;
+}
+
+.n-base-select-menu {
+  --n-color: var(--sp-control-bg) !important;
+  --n-option-text-color: var(--sp-control-ink) !important;
+  --n-option-color-pending: var(--sp-control-subtle) !important;
+  --n-action-divider-color: var(--sp-control-border) !important;
+  border: 1px solid var(--sp-control-border);
+  background-color: var(--sp-control-bg) !important;
+  backdrop-filter: var(--sp-floating-blur);
+  -webkit-backdrop-filter: var(--sp-floating-blur);
+}
+
+.n-base-select-menu:hover {
+  --n-color: var(--sp-control-bg-hover) !important;
+  background-color: var(--sp-control-bg-hover) !important;
+}
+
+.n-popover:not(.n-popover--raw) {
+  --n-color: var(--sp-control-bg) !important;
+  --n-text-color: var(--sp-control-ink) !important;
+  --n-divider-color: var(--sp-control-border) !important;
+  border: 1px solid var(--sp-control-border) !important;
+  background-color: var(--sp-control-bg) !important;
+  color: var(--sp-control-ink) !important;
+  backdrop-filter: var(--sp-floating-blur);
+  -webkit-backdrop-filter: var(--sp-floating-blur);
+}
+
+.n-popover:not(.n-popover--raw):hover {
+  --n-color: var(--sp-control-bg-hover) !important;
+  background-color: var(--sp-control-bg-hover) !important;
+}
+
+.n-popover:not(.n-popover--raw) .n-popover-arrow-wrapper {
+  display: none;
+}
+
+.n-message,
+.n-notification {
+  --n-color: var(--sp-control-bg) !important;
+  --n-text-color: var(--sp-control-ink) !important;
+  border: 1px solid var(--sp-control-border) !important;
+  background-color: var(--sp-control-bg) !important;
+  color: var(--sp-control-ink) !important;
+  backdrop-filter: var(--sp-floating-blur);
+  -webkit-backdrop-filter: var(--sp-floating-blur);
+}
+
+.n-message:hover,
+.n-notification:hover {
+  --n-color: var(--sp-control-bg-hover) !important;
+  background-color: var(--sp-control-bg-hover) !important;
+}
+
 .n-tooltip.n-popover {
   padding: 7px 14px !important;
   border-radius: var(--sp-ui-radius-sm) !important;
   border: 1px solid var(--sp-tooltip-border) !important;
   background-color: var(--sp-tooltip-bg) !important;
   color: var(--sp-tooltip-ink) !important;
-  backdrop-filter: blur(14px);
+  backdrop-filter: var(--sp-floating-blur);
+  -webkit-backdrop-filter: var(--sp-floating-blur);
   box-shadow: var(--sp-shadow-md) !important;
+}
+
+.n-tooltip.n-popover:hover {
+  background-color: var(--sp-control-bg-hover) !important;
+}
+
+@media (hover: none) {
+  .n-dropdown-menu:not(:has(.sp-move-submenu:hover)):hover::before {
+    background-color: var(--sp-control-bg);
+  }
+
+  .n-dropdown-menu.sp-move-submenu:hover,
+  .n-base-select-menu:hover,
+  .n-popover:not(.n-popover--raw):hover,
+  .n-message:hover,
+  .n-notification:hover {
+    --n-color: var(--sp-control-bg) !important;
+    background-color: var(--sp-control-bg) !important;
+  }
+
+  .n-tooltip.n-popover:hover {
+    background-color: var(--sp-tooltip-bg) !important;
+  }
+}
+
+/* 弹窗与登录卡片上的浮层背后是同主题表面，保持用户设置透明度同时使用主题前景色避免反色失读 */
+body:has(.n-modal-mask) .n-dropdown-menu,
+body:has(.sp-login-page) .n-dropdown-menu {
+  --n-option-text-color: var(--sp-ink) !important;
+  --n-option-text-color-hover: var(--sp-ink) !important;
+  --n-prefix-color: var(--sp-ink) !important;
+  --n-suffix-color: var(--sp-ink-secondary) !important;
+  --n-option-color-hover: var(--sp-subtle) !important;
+  --n-divider-color: var(--sp-border) !important;
+}
+
+body:has(.n-modal-mask) .n-dropdown-menu::before,
+body:has(.sp-login-page) .n-dropdown-menu::before,
+body:has(.n-modal-mask) .n-dropdown-menu.sp-move-submenu,
+body:has(.sp-login-page) .n-dropdown-menu.sp-move-submenu {
+  border-color: var(--sp-border);
+}
+
+body:has(.n-modal-mask) .n-base-select-menu,
+body:has(.sp-login-page) .n-base-select-menu {
+  --n-option-text-color: var(--sp-ink) !important;
+  --n-option-color-pending: var(--sp-subtle) !important;
+  --n-action-divider-color: var(--sp-border) !important;
+  border-color: var(--sp-border);
+}
+
+body:has(.n-modal-mask) .n-popover:not(.n-popover--raw),
+body:has(.sp-login-page) .n-popover:not(.n-popover--raw) {
+  --n-text-color: var(--sp-ink) !important;
+  --n-divider-color: var(--sp-border) !important;
+  color: var(--sp-ink) !important;
+  border-color: var(--sp-border) !important;
+}
+
+body:has(.n-modal-mask) .sp-global-tooltip-inner,
+body:has(.sp-login-page) .sp-global-tooltip-inner {
+  color: var(--sp-ink);
+  border-color: var(--sp-border);
 }
 
 /* 修复 Naive UI 图片预览底部工具栏在 Tailwind border-box 下图标向右溢出导致关闭按钮贴边问题 */

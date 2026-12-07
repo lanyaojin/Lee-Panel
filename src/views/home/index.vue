@@ -14,7 +14,7 @@ import { languageOptions } from '@/utils/defaultData'
 import { computeGroupsMaxLinkCount, getItemExtraUrls, itemHasLinkSlot, resolveLinkSlotLabel } from '@/utils/linkSlots'
 import type { Language } from '@/store/modules/app/helper'
 import { useAppStore, useAuthStore, usePanelState } from '@/store'
-import { resolveBackgroundImageSrc } from '@/store/modules/panel/helper'
+import { DEFAULT_HERO_SEP_TEXT, resolveBackgroundImageSrc, sanitizeHeroSepText } from '@/store/modules/panel/helper'
 import { PanelPanelConfigStyleEnum } from '@/enums'
 import { VisitMode } from '@/enums/auth'
 import { router } from '@/router'
@@ -675,6 +675,7 @@ const heroBrandStyle = computed<Record<string, string>>(() => {
     '--sp-hero-title-size': `${titleSize}px`,
     '--sp-hero-title-weight': cfg.topHeaderTitleBold === false ? '400' : '600',
     '--sp-hero-sep-width': cfg.topHeaderSepBold === true ? '2px' : '1px',
+    '--sp-hero-sep-weight': cfg.topHeaderSepBold === true ? '700' : '400',
     '--sp-hero-time-size': `${timeSize}px`,
     '--sp-hero-time-weight': cfg.topClockTimeBold === false ? '400' : '600',
     '--sp-hero-date-size': `${dateSize}px`,
@@ -687,9 +688,16 @@ const heroTitleColorStyle = computed(() => {
   return color ? { color } : undefined
 })
 
+const heroSepChar = computed(() =>
+  sanitizeHeroSepText(panelState.panelConfig.topHeaderSepText) || DEFAULT_HERO_SEP_TEXT,
+)
+const isCustomHeroSepChar = computed(() => heroSepChar.value !== DEFAULT_HERO_SEP_TEXT)
+
 const heroSepColorStyle = computed(() => {
   const color = (panelState.panelConfig.topHeaderSepColor || '').trim()
-  return color ? { backgroundColor: color } : undefined
+  if (!color)
+    return undefined
+  return isCustomHeroSepChar.value ? { color } : { backgroundColor: color }
 })
 
 const currentThemeTitle = computed(() => {
@@ -2698,9 +2706,10 @@ onUnmounted(() => {
             <span
               v-if="showTopTitle && showTopClock"
               class="sp-brand-sep"
+              :class="{ 'is-custom-char': isCustomHeroSepChar }"
               :style="heroSepColorStyle"
               aria-hidden="true"
-            />
+            >{{ isCustomHeroSepChar ? heroSepChar : '' }}</span>
             <div v-if="showTopClock" class="sp-brand-clock">
               <Clock
                 :hide-second="true"
@@ -4078,6 +4087,26 @@ onUnmounted(() => {
   background-color: var(--sp-bg-sep);
 }
 
+.sp-brand-sep.is-custom-char {
+  width: auto;
+  height: auto;
+  border-radius: 0;
+  background-color: transparent;
+  color: var(--sp-ink-muted);
+  font-size: calc(max(var(--sp-hero-title-size, 28px), var(--sp-hero-time-size, 28px)) * 0.7857);
+  font-weight: var(--sp-hero-sep-weight, 400);
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  user-select: none;
+}
+
+.sp-home.is-wallpaper-canvas .sp-brand-sep.is-custom-char {
+  background-color: transparent;
+  color: var(--sp-bg-text-muted);
+}
+
 /* 顶部单行一体化导航栏（PC：左页签 / 中搜索 / 右横向主题与设置；移动：左页签 / 右搜索图标与横向主题设置） */
 .sp-topbar {
   --sp-topbar-h: 42px;
@@ -5215,6 +5244,11 @@ onUnmounted(() => {
     height: clamp(12px, calc(max(var(--sp-hero-title-size, 28px), var(--sp-hero-time-size, 28px)) * 0.62), 36px);
   }
 
+  .sp-brand-sep.is-custom-char {
+    height: auto;
+    font-size: clamp(12px, calc(max(var(--sp-hero-title-size, 28px), var(--sp-hero-time-size, 28px)) * 0.62), 36px);
+  }
+
   .sp-icon-info-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     row-gap: var(--sp-icon-row-gap, 8px);
@@ -5308,7 +5342,7 @@ onUnmounted(() => {
   border: none;
   border-radius: var(--sp-ui-radius-xs);
   background: transparent;
-  color: var(--sp-ink-muted);
+  color: var(--sp-control-ink-secondary);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -5318,8 +5352,8 @@ onUnmounted(() => {
 }
 
 :global(.sp-menu-copy-btn:hover) {
-  background-color: var(--sp-subtle);
-  color: var(--sp-ink);
+  background-color: var(--sp-control-subtle);
+  color: var(--sp-control-ink);
 }
 
 :global(.sp-menu-group-row) {

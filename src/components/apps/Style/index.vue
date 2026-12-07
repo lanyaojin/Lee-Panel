@@ -15,6 +15,7 @@ import {
 } from '@/utils/surfaceAppearance'
 import {
   DEFAULT_HERO_DATE_SIZE_PX,
+  DEFAULT_HERO_SEP_TEXT,
   DEFAULT_HERO_TIME_SIZE_PX,
   DEFAULT_HERO_TITLE_SIZE_PX,
   HERO_DATE_SIZE_MAX_PX,
@@ -25,6 +26,8 @@ import {
   HERO_TITLE_SIZE_MIN_PX,
   resolveBackgroundImageSrc,
   sanitizeHeroCssColor,
+  sanitizeHeroSepText,
+  splitGraphemes,
 } from '@/store/modules/panel/helper'
 import { toSafeCssUrl } from '@/utils/cmn'
 import { t } from '@/locales'
@@ -271,6 +274,77 @@ const heroSepBold = computed({
   get: () => panelState.panelConfig.topHeaderSepBold === true,
   set: (v: boolean) => { panelState.panelConfig.topHeaderSepBold = v },
 })
+const heroSepInputDraft = ref(sanitizeHeroSepText(panelState.panelConfig.topHeaderSepText) || DEFAULT_HERO_SEP_TEXT)
+const isHeroSepComposing = ref(false)
+
+watch(
+  () => panelState.panelConfig.topHeaderSepText,
+  (val) => {
+    if (isHeroSepComposing.value)
+      return
+    const next = sanitizeHeroSepText(val)
+    if (next === '' && heroSepInputDraft.value === '')
+      return
+    heroSepInputDraft.value = next || DEFAULT_HERO_SEP_TEXT
+  },
+)
+
+function applyHeroSepText(raw: string, inputEl?: HTMLInputElement | null) {
+  const trimmed = raw.trim()
+  const chars = splitGraphemes(trimmed)
+  let single = ''
+  if (chars.length === 1) {
+    single = chars[0]
+  }
+  else if (chars.length > 1) {
+    const prev = sanitizeHeroSepText(panelState.panelConfig.topHeaderSepText)
+    if (chars.length === 2 && prev)
+      single = chars[0] === prev ? chars[1] : (chars[1] === prev ? chars[0] : chars[0])
+    else
+      single = chars[0]
+  }
+  heroSepInputDraft.value = single
+  panelState.panelConfig.topHeaderSepText = single
+  if (inputEl && inputEl.value !== single)
+    inputEl.value = single
+}
+
+function handleHeroSepInput(e: Event) {
+  const target = e.target as HTMLInputElement | null
+  if (!target)
+    return
+  if (isHeroSepComposing.value) {
+    heroSepInputDraft.value = target.value
+    return
+  }
+  applyHeroSepText(target.value, target)
+}
+
+function handleHeroSepCompositionStart() {
+  isHeroSepComposing.value = true
+}
+
+function handleHeroSepCompositionEnd(e: CompositionEvent) {
+  isHeroSepComposing.value = false
+  const target = e.target as HTMLInputElement | null
+  if (!target)
+    return
+  applyHeroSepText(target.value, target)
+}
+
+function handleHeroSepFocus(e: FocusEvent) {
+  const target = e.target as HTMLInputElement | null
+  target?.select?.()
+}
+
+function handleHeroSepBlur(e: FocusEvent) {
+  const target = e.target as HTMLInputElement | null
+  const single = sanitizeHeroSepText(target ? target.value : heroSepInputDraft.value) || DEFAULT_HERO_SEP_TEXT
+  heroSepInputDraft.value = single
+  panelState.panelConfig.topHeaderSepText = single
+  if (target && target.value !== single)
+    target.value = single
+}
 const heroTimeBold = computed({
   get: () => panelState.panelConfig.topClockTimeBold !== false,
   set: (v: boolean) => { panelState.panelConfig.topClockTimeBold = v },
@@ -285,6 +359,7 @@ const hasCustomHeroStyle = computed(() => {
   return currentHeroTitleSize.value !== DEFAULT_HERO_TITLE_SIZE_PX
     || Boolean(cfg.topHeaderTitleColor)
     || cfg.topHeaderTitleBold === false
+    || (sanitizeHeroSepText(cfg.topHeaderSepText) || DEFAULT_HERO_SEP_TEXT) !== DEFAULT_HERO_SEP_TEXT
     || Boolean(cfg.topHeaderSepColor)
     || cfg.topHeaderSepBold === true
     || currentHeroTimeSize.value !== DEFAULT_HERO_TIME_SIZE_PX
@@ -299,6 +374,8 @@ function resetHeroStyles() {
   panelState.panelConfig.topHeaderTitleSizePx = DEFAULT_HERO_TITLE_SIZE_PX
   panelState.panelConfig.topHeaderTitleColor = ''
   panelState.panelConfig.topHeaderTitleBold = true
+  panelState.panelConfig.topHeaderSepText = DEFAULT_HERO_SEP_TEXT
+  heroSepInputDraft.value = DEFAULT_HERO_SEP_TEXT
   panelState.panelConfig.topHeaderSepColor = ''
   panelState.panelConfig.topHeaderSepBold = false
   panelState.panelConfig.topClockTimeSizePx = DEFAULT_HERO_TIME_SIZE_PX
@@ -787,7 +864,23 @@ onBeforeUnmount(() => {
             :class="{ 'is-disabled': panelState.panelConfig.topHeaderShow === false || panelState.panelConfig.topClockShow === false }"
           >
             <div class="sp-hero-item-head">
-              <span class="sp-hero-item-name">{{ $t('apps.baseSettings.heroSepItem') }}</span>
+              <div class="sp-hero-item-name-group">
+                <span class="sp-hero-item-name">{{ $t('apps.baseSettings.heroSepItem') }}</span>
+                <input
+                  :value="heroSepInputDraft"
+                  type="text"
+                  class="sp-hero-sep-input"
+                  placeholder="|"
+                  autocomplete="off"
+                  spellcheck="false"
+                  :aria-label="$t('apps.baseSettings.heroSepItem')"
+                  @input="handleHeroSepInput"
+                  @compositionstart="handleHeroSepCompositionStart"
+                  @compositionend="handleHeroSepCompositionEnd"
+                  @focus="handleHeroSepFocus"
+                  @blur="handleHeroSepBlur"
+                >
+              </div>
               <div class="sp-hero-item-controls">
                 <div class="sp-hero-color-group">
                   <span class="sp-hero-mini-label">{{ $t('apps.baseSettings.colorLabel') }}</span>
@@ -1344,6 +1437,49 @@ onBeforeUnmount(() => {
   font-weight: 600;
   color: var(--sp-ink);
   white-space: nowrap;
+}
+
+.sp-hero-item-name-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.sp-hero-item-name-group .sp-hero-item-name {
+  min-width: 76px;
+  flex-shrink: 0;
+}
+
+.sp-hero-sep-input {
+  width: 44px;
+  height: 28px;
+  padding: 0 6px;
+  border-radius: var(--sp-ui-radius-xs);
+  border: 1px solid var(--sp-border);
+  background-color: var(--sp-surface);
+  color: var(--sp-ink);
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 26px;
+  text-align: center;
+  outline: none;
+  box-sizing: border-box;
+  transition: border-color var(--sp-dur-fast) var(--sp-ease),
+              background-color var(--sp-dur-fast) var(--sp-ease);
+}
+
+.sp-hero-sep-input::placeholder {
+  color: var(--sp-ink-muted);
+  font-weight: 500;
+}
+
+.sp-hero-sep-input:hover {
+  border-color: var(--sp-hover-border);
+}
+
+.sp-hero-sep-input:focus {
+  border-color: var(--sp-accent);
 }
 
 .sp-hero-item-controls {
