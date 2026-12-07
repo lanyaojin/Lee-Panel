@@ -1058,12 +1058,14 @@ onBeforeUnmount(() => {
 
 .folder-main-row {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   gap: 10px;
 }
 
 .folder-check-btn {
-  padding-top: 2px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   flex-shrink: 0;
 }
 

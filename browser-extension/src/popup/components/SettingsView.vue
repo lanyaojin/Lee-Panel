@@ -276,13 +276,9 @@ onMounted(() => {
       </section>
 
       <!-- 3. 手动配置 / 切换 AnGe-Panel 站点 -->
-      <form class="settings-section manual-form" @submit.prevent="handleManualConnect">
-        <div class="section-head">
-          <span class="field-label">{{ t('manualConfigTitle') }}</span>
-        </div>
-
+      <form id="settings-manual-form" class="settings-section manual-form" @submit.prevent="handleManualConnect">
         <div class="field-group">
-          <label class="sub-label" for="settings-panel-url">{{ t('panelUrlLabel') }}</label>
+          <label class="field-label" for="settings-panel-url">{{ t('manualPanelUrlLabel') }}</label>
           <input
             id="settings-panel-url"
             v-model="panelUrl"
@@ -351,13 +347,16 @@ onMounted(() => {
           </div>
         </div>
 
-        <p v-if="formError" class="form-error-text" role="alert">{{ formError }}</p>
-
-        <button type="submit" class="btn-primary" :disabled="connecting">
-          {{ connecting ? t('connectingBtn') : t('connectSaveBtn') }}
-        </button>
       </form>
     </div>
+
+    <!-- 底部操作区（与快捷添加、同步收藏夹统一全宽顶部分隔线） -->
+    <footer class="settings-footer">
+      <p v-if="formError" class="form-error-text" role="alert">{{ formError }}</p>
+      <button type="submit" form="settings-manual-form" class="btn-primary" :disabled="connecting">
+        {{ connecting ? t('connectingBtn') : t('connectSaveBtn') }}
+      </button>
+    </footer>
   </div>
 </template>
 
@@ -393,11 +392,23 @@ onMounted(() => {
 }
 
 .settings-body {
-  padding: 14px 16px 16px;
+  flex: 1;
+  min-height: 0;
+  padding: 14px 16px 14px;
   display: flex;
   flex-direction: column;
   gap: 14px;
   overflow-y: auto;
+}
+
+.settings-footer {
+  padding: 12px 16px 16px;
+  border-top: 1px solid var(--sp-border);
+  background-color: var(--sp-surface);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  flex-shrink: 0;
 }
 
 .settings-section {

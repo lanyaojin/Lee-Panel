@@ -294,7 +294,8 @@ onBeforeUnmount(() => document.removeEventListener('mousedown', handleClickOutsi
 
 <template>
   <form class="quick-form" @submit.prevent="handleSubmit">
-    <!-- 1. 当前网页 -->
+    <div class="quick-body">
+      <!-- 1. 当前网页 -->
     <section class="section-block">
       <div class="label-row">
         <span class="field-label">{{ t('currentPage') }}</span>
@@ -493,33 +494,52 @@ onBeforeUnmount(() => document.removeEventListener('mousedown', handleClickOutsi
       </div>
     </section>
 
-    <!-- 报错提示（清爽纯文字，不加卡片外框） -->
-    <p v-if="submitErrorText" class="feedback-line is-error" role="alert">
-      {{ submitErrorText }}
-    </p>
+    </div>
 
-    <!-- 6. 底部主按钮（重复时保持原名称并置灰不可点击） -->
-    <button
-      type="submit"
-      class="btn-primary submit-btn"
-      :class="{ 'is-success': Boolean(submitSuccessText) }"
-      :disabled="controlsDisabled || submitting || !selectedGroup"
-    >
-      <svg v-if="submitSuccessText" class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-        <polyline points="20 6 9 17 4 12" />
-      </svg>
-      <span>{{ primaryBtnLabel }}</span>
-    </button>
+    <!-- 底部操作区（与同步收藏夹统一顶部分隔线） -->
+    <footer class="quick-footer">
+      <!-- 报错提示（清爽纯文字，不加卡片外框） -->
+      <p v-if="submitErrorText" class="feedback-line is-error" role="alert">
+        {{ submitErrorText }}
+      </p>
+
+      <!-- 6. 底部主按钮（重复时保持原名称并置灰不可点击） -->
+      <button
+        type="submit"
+        class="btn-primary submit-btn"
+        :class="{ 'is-success': Boolean(submitSuccessText) }"
+        :disabled="controlsDisabled || submitting || !selectedGroup"
+      >
+        <svg v-if="submitSuccessText" class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="20 6 9 17 4 12" />
+        </svg>
+        <span>{{ primaryBtnLabel }}</span>
+      </button>
+    </footer>
   </form>
 </template>
 
 <style scoped>
 /* 内容区内边距与段落间距复用主站弹窗（16px 水平边距 + 14px 模块间距） */
 .quick-form {
-  padding: 14px 16px 16px;
+  display: flex;
+  flex-direction: column;
+}
+
+.quick-body {
+  padding: 14px 16px 14px;
   display: flex;
   flex-direction: column;
   gap: 14px;
+}
+
+.quick-footer {
+  padding: 12px 16px 16px;
+  border-top: 1px solid var(--sp-border);
+  background-color: var(--sp-surface);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
 }
 
 .section-block {
@@ -835,7 +855,7 @@ onBeforeUnmount(() => document.removeEventListener('mousedown', handleClickOutsi
 
 /* 报错提示（清爽纯文字行） */
 .feedback-line {
-  margin: -4px 0 -2px;
+  margin: 0;
   font-size: 12.5px;
   line-height: 1.45;
   word-break: break-word;
@@ -843,9 +863,5 @@ onBeforeUnmount(() => document.removeEventListener('mousedown', handleClickOutsi
 
 .feedback-line.is-error {
   color: var(--sp-crimson);
-}
-
-.submit-btn {
-  margin-top: 2px;
 }
 </style>
