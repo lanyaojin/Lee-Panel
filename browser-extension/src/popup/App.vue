@@ -8,6 +8,7 @@ import type {
   GroupType,
   PanelGroupWithItems,
   PanelSession,
+  SyncDedupMode,
   SyncImportResult,
 } from '@/shared/types'
 import { resolveLang, translate } from '@/shared/i18n'
@@ -330,7 +331,10 @@ async function handleOpenSync() {
   syncResult.value = null
   syncError.value = ''
   viewMode.value = 'sync'
-  await loadGroups('website', true)
+  await Promise.all([
+    loadGroups('website', true),
+    loadGroups('webpage', true),
+  ])
 }
 
 async function handleSourceChange(source: BookmarkSourceKey) {
@@ -338,6 +342,8 @@ async function handleSourceChange(source: BookmarkSourceKey) {
 }
 
 async function handleExecuteSync(payload: {
+  targetType: GroupType
+  dedupMode: SyncDedupMode
   sourceKey: BookmarkSourceKey
   folders: Array<{ title: string; items: Array<{ title: string; url: string }> }>
 }) {
@@ -366,7 +372,7 @@ async function handleExecuteSync(payload: {
       return
     }
     syncResult.value = res.result || null
-    void loadGroups('website', true)
+    void loadGroups(payload.targetType, true)
   }
   finally {
     syncing.value = false
@@ -559,6 +565,7 @@ onBeforeUnmount(() => {
       :lang="resolvedLang"
       :initial-source="prefs.lastBookmarkSource"
       :website-groups="websiteGroups"
+      :webpage-groups="webpageGroups"
       :syncing="syncing"
       :sync-result="syncResult"
       :sync-error="syncError"

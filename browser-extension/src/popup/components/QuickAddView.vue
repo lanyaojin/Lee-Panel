@@ -83,9 +83,9 @@ const selectedGroup = computed(() =>
 )
 
 /**
- * 重复检测（对齐后端与网站导航域名规则）：
- * - 在当前分类下：网站导航按完整域名或精确 URL 匹配，网页收藏按精确 URL 匹配；
- * - 同时检查另一分类中是否存在完全相同的 URL（防后端全表唯一校验冲突）。
+ * 重复检测（与后端一致：网站导航与网页收藏分类严格隔离）：
+ * - 网站导航：在网站导航分类内按完整域名或精确 URL 匹配；
+ * - 网页收藏：在网页收藏分类内按精确 URL 匹配。
  */
 const duplicateMatch = computed<{
   item: PanelItem
@@ -104,15 +104,6 @@ const duplicateMatch = computed<{
       const domainSame = props.targetType === 'website' && Boolean(targetDomain) && extractItemDomainKey(item.url) === targetDomain
       if (exactSame || domainSame) {
         return { item, groupTitle: g.title, groupType: props.targetType }
-      }
-    }
-  }
-
-  const otherType: GroupType = props.targetType === 'website' ? 'webpage' : 'website'
-  for (const g of props.allGroupsByType[otherType]) {
-    for (const item of g.items) {
-      if (normalizeUrlForExactMatch(item.url) === targetNorm) {
-        return { item, groupTitle: g.title, groupType: otherType }
       }
     }
   }

@@ -2,6 +2,7 @@ import type {
   GroupType,
   PanelGroupWithItems,
   RuntimeRequest,
+  SyncDedupMode,
   SyncImportResult,
 } from '@/shared/types'
 import { resolveLang, translate } from '@/shared/i18n'
@@ -413,6 +414,8 @@ async function dispatchMessage(msg: RuntimeRequest): Promise<unknown> {
       const lang = resolveLang(prefs.lang)
 
       try {
+        const targetType: GroupType = msg.payload.targetType === 'webpage' ? 'webpage' : 'website'
+        const dedupMode: SyncDedupMode = msg.payload.dedupMode === 'url' ? 'url' : 'domain'
         const allItems = msg.payload.folders.flatMap(f => f.items)
         const { iconsByUrl, uploadedCount, textFallbackCount } = await resolveBatchIconsForSync(
           session,
@@ -425,7 +428,7 @@ async function dispatchMessage(msg: RuntimeRequest): Promise<unknown> {
           .map(f => ({
             title: f.title,
             icon: 'lucide:folder',
-            groupType: 'website' as const,
+            groupType: targetType,
             isPrivate: false,
             items: f.items.map(it => ({
               title: it.title,
@@ -435,9 +438,9 @@ async function dispatchMessage(msg: RuntimeRequest): Promise<unknown> {
             })),
           }))
 
-        const stats = await importAppendGroups(session, importGroups, lang)
+        const stats = await importAppendGroups(session, importGroups, lang, dedupMode)
         await updatePreferences({ lastBookmarkSource: msg.payload.sourceKey })
-        void getGroupsWithCache('website', true).catch(() => {})
+        void getGroupsWithCache(targetType, true).catch(() => {})
         if (stats.items > 0) {
           void notifyPanelTabsDataUpdated(session.origin, {
             action: 'sync_bookmarks',

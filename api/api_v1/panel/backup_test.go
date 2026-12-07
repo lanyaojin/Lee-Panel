@@ -715,3 +715,152 @@ func TestImportAppendTruncatesLongGroupTitleAndSafeBatchesLargeIcons(t *testing.
 		t.Fatalf("expected 36 items total, got %d", itemCount)
 	}
 }
+
+func TestImportAppendSeparatesCategoriesAndSupportsDedupModes(t *testing.T) {
+	db, _ := setupPanelTestEnv(t)
+
+	u := models.User{Username: "u_dedup_modes", Name: "DedupModes", Status: 1, Role: 2}
+	if err := db.Create(&u).Error; err != nil {
+		t.Fatalf("create user failed: %v", err)
+	}
+
+	gWeb := models.ItemIconGroup{Title: "开发平台", Sort: 1, GroupType: "website", UserId: u.ID, Icon: "lucide:folder"}
+	gPage := models.ItemIconGroup{Title: "开源项目", Sort: 1, GroupType: "webpage", UserId: u.ID, Icon: "lucide:folder"}
+	db.Create(&gWeb)
+	db.Create(&gPage)
+	// 网站导航已有 github.com/a
+	db.Create(&models.ItemIcon{
+		Title:           "GitHub Existing",
+		Url:             "https://github.com/a",
+		OpenMethod:      2,
+		Sort:            1,
+		ItemIconGroupId: int(gWeb.ID),
+		UserId:          u.ID,
+	})
+
+	iconAPI := ItemIcon{}
+	r := newTestRouterWithUser(u)
+	r.POST("/importAppend", iconAPI.ImportAppend)
+	r.POST("/edit", iconAPI.Edit)
+
+	callImport := func(body map[string]any) (int, int, int, int, string) {
+		raw, _ := json.Marshal(body)
+		w := httptest.NewRecorder()
+		req := httptest.NewRequest(http.MethodPost, "/importAppend", bytes.NewReader(raw))
+		req.Header.Set("Content-Type", "application/json")
+		r.ServeHTTP(w, req)
+		var resp struct {
+			Code int `json:"code"`
+			Data struct {
+				Groups       int `json:"groups"`
+				Items        int `json:"items"`
+				SkippedItems int `json:"skippedItems"`
+			} `json:"data"`
+		}
+		_ = json.Unmarshal(w.Body.Bytes(), &resp)
+		return resp.Code, resp.Data.Groups, resp.Data.Items, resp.Data.SkippedItems, w.Body.String()
+	}
+
+	// 1. 导入到网页收藏（未传 dedupMode：默认按链接去重，且与网站导航完全隔离）
+	code, groups, items, skipped, raw := callImport(map[string]any{
+		"groups": []map[string]any{
+			{
+				"title":     "开源项目",
+				"groupType": "webpage",
+				"items": []map[string]any{
+					{"title": "Repo A", "url": "https://github.com/a", "openMethod": 2},
+					{"title": "Repo A Slash", "url": "https://GITHUB.COM:443/a/", "openMethod": 2},
+					{"title": "Repo B", "url": "https://github.com/b/c", "openMethod": 2},
+					{"title": "Repo B Query", "url": "https://github.com/b/c?tab=readme", "openMethod": 2},
+				},
+			},
+		},
+	})
+	if code != 0 || groups != 1 || items != 3 || skipped != 1 {
+		t.Fatalf("webpage default url dedup mismatch: code=%d groups=%d items=%d skipped=%d body=%s", code, groups, items, skipped, raw)
+	}
+
+	// 2. 网站导航显式按链接去重（dedupMode="url"）：可导入同域名不同 GitHub 仓库，但跳过已存在的 github.com/a
+	code, groups, items, skipped, raw = callImport(map[string]any{
+		"dedupMode": "url",
+		"groups": []map[string]any{
+			{
+				"title":     "开发平台",
+				"groupType": "website",
+				"items": []map[string]any{
+					{"title": "Repo A Dup", "url": "https://github.com/a/", "openMethod": 2},
+					{"title": "Repo B Web", "url": "https://github.com/b/c", "openMethod": 2},
+					{"title": "Repo C Web", "url": "https://github.com/d/e", "openMethod": 2},
+				},
+			},
+		},
+	})
+	if code != 0 || groups != 1 || items != 2 || skipped != 1 {
+		t.Fatalf("website explicit url dedup mismatch: code=%d groups=%d items=%d skipped=%d body=%s", code, groups, items, skipped, raw)
+	}
+
+	// 3. 网页收藏显式按域名去重（dedupMode="domain"）：已有 github.com 被跳过，新域名保留第一条
+	code, groups, items, skipped, raw = callImport(map[string]any{
+		"dedupMode": "domain",
+		"groups": []map[string]any{
+			{
+				"title":     "开源项目",
+				"groupType": "webpage",
+				"items": []map[string]any{
+					{"title": "Another GitHub", "url": "https://github.com/x/y", "openMethod": 2},
+					{"title": "GitLab 1", "url": "https://gitlab.com/org/one", "openMethod": 2},
+					{"title": "GitLab 2", "url": "https://gitlab.com/org/two", "openMethod": 2},
+				},
+			},
+		},
+	})
+	if code != 0 || groups != 1 || items != 1 || skipped != 2 {
+		t.Fatalf("webpage explicit domain dedup mismatch: code=%d groups=%d items=%d skipped=%d body=%s", code, groups, items, skipped, raw)
+	}
+
+	// 4. 非法 dedupMode 拒绝
+	code, _, _, _, raw = callImport(map[string]any{
+		"dedupMode": "invalid_mode",
+		"groups": []map[string]any{
+			{"title": "Test", "groupType": "website", "items": []map[string]any{{"title": "X", "url": "https://example.com"}}},
+		},
+	})
+	if code == 0 {
+		t.Fatalf("expected invalid dedupMode to fail, got %s", raw)
+	}
+
+	// 5. 单条 Edit 也按分类隔离：网站导航和网页收藏都存在 https://github.com/a，编辑网页收藏那条不应报重复；同分类新增同链接仍拦截
+	var webpageItemA models.ItemIcon
+	if err := db.Where("user_id = ? AND item_icon_group_id = ? AND url = ?", u.ID, gPage.ID, "https://github.com/a").First(&webpageItemA).Error; err != nil {
+		t.Fatalf("find webpage item A failed: %v", err)
+	}
+	editPayload, _ := json.Marshal(map[string]any{
+		"id":              webpageItemA.ID,
+		"title":           "Repo A Renamed",
+		"url":             "https://github.com/a",
+		"itemIconGroupId": gPage.ID,
+		"openMethod":      2,
+	})
+	wEdit := httptest.NewRecorder()
+	reqEdit := httptest.NewRequest(http.MethodPost, "/edit", bytes.NewReader(editPayload))
+	reqEdit.Header.Set("Content-Type", "application/json")
+	r.ServeHTTP(wEdit, reqEdit)
+	if !strings.Contains(wEdit.Body.String(), `"code":0`) {
+		t.Fatalf("expected editing item sharing URL with other category to succeed, got %s", wEdit.Body.String())
+	}
+
+	dupPayload, _ := json.Marshal(map[string]any{
+		"id":              0,
+		"title":           "Repo A Same Category Dup",
+		"url":             "https://github.com/a",
+		"itemIconGroupId": gPage.ID,
+		"openMethod":      2,
+	})
+	wDup := httptest.NewRecorder()
+	reqDup := httptest.NewRequest(http.MethodPost, "/edit", bytes.NewReader(dupPayload))
+	reqDup.Header.Set("Content-Type", "application/json")
+	r.ServeHTTP(wDup, reqDup)
+	if strings.Contains(wDup.Body.String(), `"code":0`) {
+		t.Fatalf("expected duplicate URL inside same category to be rejected, got %s", wDup.Body.String())
+	}
+}

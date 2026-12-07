@@ -577,10 +577,6 @@ onBeforeUnmount(() => {
   display: flex;
   align-items: flex-start;
   gap: 8px;
-  padding: 10px 12px;
-  border-radius: var(--sp-ui-radius-sm);
-  border: 1px solid var(--sp-border);
-  background-color: var(--sp-subtle);
   font-size: 12px;
   line-height: 1.5;
   color: var(--sp-ink-secondary);

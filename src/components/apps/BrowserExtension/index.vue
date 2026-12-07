@@ -816,10 +816,6 @@ onUnmounted(() => {
   display: flex;
   flex-direction: column;
   gap: 10px;
-  padding: 14px 16px;
-  border-radius: var(--sp-ui-radius);
-  border: 1px solid var(--sp-border);
-  background-color: var(--sp-subtle);
 }
 
 .sp-ext-guide-head {

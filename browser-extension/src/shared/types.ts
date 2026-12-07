@@ -1,4 +1,5 @@
 export type GroupType = 'website' | 'webpage'
+export type SyncDedupMode = 'domain' | 'url'
 export type BookmarkSourceKey = 'bookmarks-bar' | 'other' | 'mobile'
 export type ThemeMode = 'system' | 'light' | 'dark'
 export type LangSetting = 'system' | 'zh-CN' | 'zh-TW' | 'en-US'
@@ -132,6 +133,8 @@ export interface QuickAddPayload {
 }
 
 export interface SyncFoldersPayload {
+  targetType: GroupType
+  dedupMode: SyncDedupMode
   sourceKey: BookmarkSourceKey
   folders: Array<{
     title: string

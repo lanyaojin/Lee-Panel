@@ -6,6 +6,7 @@ import type {
   PanelItem,
   PanelSession,
   ResolvedLang,
+  SyncDedupMode,
 } from '@/shared/types'
 
 export class PanelApiError extends Error {
@@ -255,7 +256,7 @@ export async function saveItemIcon(
 export interface ImportGroupPayload {
   title: string
   icon: string
-  groupType: 'website'
+  groupType: GroupType
   isPrivate: boolean
   items: Array<{
     title: string
@@ -269,6 +270,7 @@ export async function importAppendGroups(
   session: PanelSession,
   groups: ImportGroupPayload[],
   lang: ResolvedLang,
+  dedupMode: SyncDedupMode = 'domain',
 ): Promise<{ groups: number; items: number; skippedItems: number }> {
   // 按后端单批上限（200 组 / 5000 项）自动分片提交，极端大书签库也不会超限
   const MAX_GROUPS = 180
@@ -303,7 +305,7 @@ export async function importAppendGroups(
       {
         token: session.token,
         lang,
-        body: { groups: batch },
+        body: { groups: batch, dedupMode },
         timeoutMs: 30000,
       },
     )
