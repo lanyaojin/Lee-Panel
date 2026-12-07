@@ -3,7 +3,9 @@ package panel
 import (
 	"archive/zip"
 	"bytes"
+	"encoding/base64"
 	"encoding/json"
+	"fmt"
 	"image"
 	"image/color"
 	"image/png"
@@ -17,6 +19,7 @@ import (
 	"sun-panel/models"
 	"sun-panel/models/datatype"
 	"testing"
+	"unicode/utf8"
 )
 
 func makeTestPNGBytes(t *testing.T, c color.RGBA) []byte {
@@ -603,5 +606,112 @@ func TestBackupZipImportSecurityRejections(t *testing.T) {
 				t.Fatalf("expected %s rejected, got %s", tc.name, w.Body.String())
 			}
 		})
+	}
+}
+
+func TestImportAppendTruncatesLongGroupTitleAndSafeBatchesLargeIcons(t *testing.T) {
+	db, _ := setupPanelTestEnv(t)
+
+	u := models.User{Username: "u_long_batch", Name: "LongBatch", Status: 1, Role: 2}
+	if err := db.Create(&u).Error; err != nil {
+		t.Fatalf("create user failed: %v", err)
+	}
+
+	// 超过 varchar(50) 的长目录名（含中文与 Emoji）
+	longTitle := "🔥超长收藏夹目录名称测试一二三四五六七八九十零一二三四五六七八九十零一二三四五六七八九十零一二三四五六七八九十额外尾部"
+	expectedTruncated := string([]rune(longTitle)[:maxGroupTitleRunes])
+
+	// 构造 ~32KB base64 PNG 数据（每批 512KB 上限下会触发按字节动态切分，且总条数 35 超过 20 条上限）
+	rawPad := bytes.Repeat([]byte{0x41}, 24*1024)
+	largeDataURI := "data:image/png;base64," + base64.StdEncoding.EncodeToString(rawPad)
+
+	items := make([]map[string]any, 0, 35)
+	for i := 0; i < 35; i++ {
+		items = append(items, map[string]any{
+			"title":      fmt.Sprintf("⭐书签项目-%02d", i+1),
+			"url":        fmt.Sprintf("https://batch-%02d.example.com/page", i+1),
+			"openMethod": 2,
+			"icon": map[string]any{
+				"itemType": 2,
+				"src":      largeDataURI,
+			},
+		})
+	}
+
+	iconAPI := ItemIcon{}
+	r := newTestRouterWithUser(u)
+	r.POST("/importAppend", iconAPI.ImportAppend)
+
+	payload, _ := json.Marshal(map[string]any{
+		"groups": []map[string]any{
+			{
+				"title":     longTitle,
+				"icon":      "lucide:folder",
+				"groupType": "website",
+				"items":     items,
+			},
+		},
+	})
+
+	w := httptest.NewRecorder()
+	req := httptest.NewRequest(http.MethodPost, "/importAppend", bytes.NewReader(payload))
+	req.Header.Set("Content-Type", "application/json")
+	r.ServeHTTP(w, req)
+
+	var resp struct {
+		Code int `json:"code"`
+		Data struct {
+			Groups int `json:"groups"`
+			Items  int `json:"items"`
+		} `json:"data"`
+	}
+	if err := json.Unmarshal(w.Body.Bytes(), &resp); err != nil || resp.Code != 0 || resp.Data.Groups != 1 || resp.Data.Items != 35 {
+		t.Fatalf("importAppend failed: %s", w.Body.String())
+	}
+
+	var groups []models.ItemIconGroup
+	db.Where("user_id = ?", u.ID).Find(&groups)
+	if len(groups) != 1 {
+		t.Fatalf("expected 1 group, got %d", len(groups))
+	}
+	if utf8.RuneCountInString(groups[0].Title) != maxGroupTitleRunes || groups[0].Title != expectedTruncated {
+		t.Fatalf("group title mismatch: got %q (%d runes), want %q (%d runes)",
+			groups[0].Title, utf8.RuneCountInString(groups[0].Title), expectedTruncated, maxGroupTitleRunes)
+	}
+
+	// 再次导入同一截断后标题的新增站点，验证与已有分组复用合并而不产生重复分组
+	payload2, _ := json.Marshal(map[string]any{
+		"groups": []map[string]any{
+			{
+				"title":     expectedTruncated,
+				"icon":      "lucide:folder",
+				"groupType": "website",
+				"items": []map[string]any{
+					{
+						"title":      "新站点",
+						"url":        "https://batch-extra.example.com/",
+						"openMethod": 2,
+					},
+				},
+			},
+		},
+	})
+	w2 := httptest.NewRecorder()
+	req2 := httptest.NewRequest(http.MethodPost, "/importAppend", bytes.NewReader(payload2))
+	req2.Header.Set("Content-Type", "application/json")
+	r.ServeHTTP(w2, req2)
+	if w2.Code != http.StatusOK || !strings.Contains(w2.Body.String(), `"code":0`) {
+		t.Fatalf("second importAppend failed: %s", w2.Body.String())
+	}
+
+	var groupCount int64
+	db.Model(&models.ItemIconGroup{}).Where("user_id = ?", u.ID).Count(&groupCount)
+	if groupCount != 1 {
+		t.Fatalf("expected truncated group title to merge into existing group, got %d groups", groupCount)
+	}
+	var itemCount int64
+	db.Model(&models.ItemIcon{}).Where("user_id = ? AND item_icon_group_id = ?", u.ID, groups[0].ID).Count(&itemCount)
+	if itemCount != 36 {
+		t.Fatalf("expected 36 items total, got %d", itemCount)
 	}
 }

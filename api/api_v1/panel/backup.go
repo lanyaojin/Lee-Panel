@@ -431,7 +431,7 @@ func prepareImportGroups(userID uint, rawGroups []importOverwriteGroup, urlRewri
 	totalItems := 0
 	for gi, entry := range ordered {
 		g := entry.raw
-		title := truncateRunes(strings.TrimSpace(g.Title), 200)
+		title := truncateRunes(strings.TrimSpace(g.Title), maxGroupTitleRunes)
 		if title == "" {
 			return nil, 0, fmt.Errorf("Group #%d title is empty", gi+1)
 		}
@@ -570,6 +570,37 @@ func extractItemDomainKey(rawURL string) string {
 	return net.JoinHostPort(host, port)
 }
 
+func estimateItemInsertBytes(item *models.ItemIcon) int {
+	return len(item.IconJson) + len(item.Title) + len(item.Url) + len(item.UrlTitle) +
+		len(item.LanUrl) + len(item.ExtraLinksJson) + len(item.Description) + len(item.Note) + 256
+}
+
+// insertItemsInSafeBatches 在当前事务内按条数与估算字节双上限分批写入，
+// 避免批量含内联 base64 图标时触发 MySQL max_allowed_packet，同时避免在外层事务内产生冗余嵌套 SAVEPOINT。
+func insertItemsInSafeBatches(tx *gorm.DB, items []models.ItemIcon) error {
+	if len(items) == 0 {
+		return nil
+	}
+	for start := 0; start < len(items); {
+		end := start
+		batchBytes := 0
+		for end < len(items) && (end-start) < importItemBatchMaxCount {
+			est := estimateItemInsertBytes(&items[end])
+			if end > start && batchBytes+est > importItemBatchMaxBytes {
+				break
+			}
+			batchBytes += est
+			end++
+		}
+		batch := items[start:end]
+		if err := tx.Create(&batch).Error; err != nil {
+			return err
+		}
+		start = end
+	}
+	return nil
+}
+
 func savePreparedGroupsInTx(tx *gorm.DB, userID uint, mode string, prepared []preparedImportGroup) (importSaveStats, error) {
 	var stats importSaveStats
 	if mode == "overwrite" {
@@ -591,7 +622,7 @@ func savePreparedGroupsInTx(tx *gorm.DB, userID uint, mode string, prepared []pr
 			for j := range prepared[i].items {
 				prepared[i].items[j].ItemIconGroupId = gid
 			}
-			if err := tx.CreateInBatches(&prepared[i].items, 100).Error; err != nil {
+			if err := insertItemsInSafeBatches(tx, prepared[i].items); err != nil {
 				return stats, err
 			}
 			stats.Items += len(prepared[i].items)
@@ -699,7 +730,7 @@ func savePreparedGroupsInTx(tx *gorm.DB, userID uint, mode string, prepared []pr
 				kept[j].ItemIconGroupId = gid
 				kept[j].Sort = existing.maxItemSort
 			}
-			if err := tx.CreateInBatches(&kept, 100).Error; err != nil {
+			if err := insertItemsInSafeBatches(tx, kept); err != nil {
 				return stats, err
 			}
 			stats.Items += len(kept)
@@ -728,7 +759,7 @@ func savePreparedGroupsInTx(tx *gorm.DB, userID uint, mode string, prepared []pr
 			kept[j].ItemIconGroupId = gid
 			kept[j].Sort = entry.maxItemSort
 		}
-		if err := tx.CreateInBatches(&kept, 100).Error; err != nil {
+		if err := insertItemsInSafeBatches(tx, kept); err != nil {
 			return stats, err
 		}
 		stats.Items += len(kept)

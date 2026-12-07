@@ -32,13 +32,16 @@ type ItemIcon struct {
 }
 
 const (
-	maxBatchAddIcons       = 100
-	maxSortItemsPerRequest = 500
-	maxOverwriteGroups     = 200
-	maxOverwriteTotalItems = 5000
-	maxIconConfigJSONBytes = 64*1024 - 1
-	maxItemNoteRunes       = 4000
-	maxUrlTitleRunes       = 30
+	maxBatchAddIcons        = 100
+	maxSortItemsPerRequest  = 500
+	maxOverwriteGroups      = 200
+	maxOverwriteTotalItems  = 5000
+	maxIconConfigJSONBytes  = 64*1024 - 1
+	maxItemNoteRunes        = 4000
+	maxUrlTitleRunes        = 30
+	maxGroupTitleRunes      = 50
+	importItemBatchMaxCount = 20
+	importItemBatchMaxBytes = 512 * 1024
 )
 
 var (
