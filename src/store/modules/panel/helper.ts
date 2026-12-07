@@ -111,6 +111,7 @@ export function defaultStatePanelConfig(): Panel.panelConfig {
     iconRowGapPx: 15,
     iconColGapPx: 5,
     linkSlotNames: {},
+    linkSlotFilterOnly: false,
   }
 }
 
@@ -223,6 +224,7 @@ export function normalizePanelConfig(config?: Partial<Panel.panelConfig> | null)
     : clampSpacing(config?.iconColGapPx, 5, 0, 100)
   merged.spacingVersion = 4
   merged.linkSlotNames = sanitizeLinkSlotNames(config?.linkSlotNames)
+  merged.linkSlotFilterOnly = config?.linkSlotFilterOnly === true
   return merged
 }
 

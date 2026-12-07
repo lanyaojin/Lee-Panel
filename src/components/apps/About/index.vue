@@ -23,7 +23,7 @@ const { t } = useI18n()
 const ms = useMessage()
 const authStore = useAuthStore()
 
-const versionName = ref('2.34')
+const versionName = ref('2.35')
 const runtimeEnv = ref('')
 const osRelease = ref('')
 const archLabel = ref('')
@@ -294,7 +294,10 @@ onUnmounted(() => {
       <h2 class="sp-about-name">
         AnGe-Panel
       </h2>
-      <div class="flex items-center gap-2 mt-1">
+      <p class="sp-about-slogan">
+        {{ $t('apps.about.slogan') }}
+      </p>
+      <div class="flex items-center gap-2 mt-1.5">
         <a
           href="https://github.com/liandu2024/AnGe-Panel/releases"
           target="_blank"
@@ -536,6 +539,15 @@ onUnmounted(() => {
   font-weight: 600;
   letter-spacing: -0.02em;
   color: var(--sp-ink);
+}
+
+.sp-about-slogan {
+  margin: 4px 0 2px;
+  font-size: 12.5px;
+  font-weight: 500;
+  line-height: 1.4;
+  letter-spacing: 0.02em;
+  color: var(--sp-ink-secondary);
 }
 
 .sp-version-pill {

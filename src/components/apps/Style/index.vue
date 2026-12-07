@@ -420,9 +420,11 @@ async function uploadCloud(showToast = true) {
 
 function resetPanelConfig() {
   const preservedLinkSlotNames = { ...(panelState.panelConfig.linkSlotNames || {}) }
+  const preservedLinkSlotFilterOnly = Boolean(panelState.panelConfig.linkSlotFilterOnly)
   suppressNextWatch = true
   panelState.resetPanelConfig()
   panelState.panelConfig.linkSlotNames = preservedLinkSlotNames
+  panelState.panelConfig.linkSlotFilterOnly = preservedLinkSlotFilterOnly
   uploadCloud(true)
   nextTick(() => {
     suppressNextWatch = false

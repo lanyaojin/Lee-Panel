@@ -1,6 +1,5 @@
 import type { Router } from 'vue-router'
 import { useAuthStore } from '@/store'
-import { t } from '@/locales'
 
 export function setupPageGuard(router: Router) {
   router.beforeEach(async (to, from, next) => {
@@ -12,20 +11,7 @@ export function setupPageGuard(router: Router) {
       next()
   })
 
-  router.afterEach((to) => {
-    const appName = t('common.appName') || 'AnGe-Panel'
-    switch (to.name) {
-      case 'login':
-        document.title = `${t('login.loginButton')} - ${appName}`
-        break
-      case '404':
-        document.title = `404 - ${appName}`
-        break
-      case '500':
-        document.title = `500 - ${appName}`
-        break
-      default:
-        break
-    }
+  router.afterEach(() => {
+    document.title = 'AnGe-Panel'
   })
 }

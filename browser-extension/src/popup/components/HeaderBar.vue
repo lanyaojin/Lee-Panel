@@ -87,7 +87,10 @@ onBeforeUnmount(() => document.removeEventListener('mousedown', handleClickOutsi
             />
           </svg>
         </span>
-        <span class="brand-title">{{ t('brand') }}</span>
+        <span class="brand-text">
+          <span class="brand-title">{{ t('brand') }}</span>
+          <span class="brand-slogan">{{ t('brandSlogan') }}</span>
+        </span>
       </button>
 
       <!-- 点击品牌呼出连接状态浮层 -->
@@ -165,21 +168,26 @@ onBeforeUnmount(() => document.removeEventListener('mousedown', handleClickOutsi
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 16px 16px 14px;
+  gap: 8px;
+  padding: 14px 16px;
   border-bottom: 1px solid var(--sp-border);
   background-color: var(--sp-surface);
 }
 
 .brand-wrap {
   position: relative;
+  min-width: 0;
+  flex: 1;
 }
 
 .brand-btn {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
+  gap: 9px;
+  max-width: 100%;
   border-radius: var(--sp-ui-radius-xs);
   padding: 2px 6px 2px 2px;
+  text-align: left;
   transition: background-color var(--sp-dur-fast) var(--sp-ease);
 }
 
@@ -188,8 +196,8 @@ onBeforeUnmount(() => document.removeEventListener('mousedown', handleClickOutsi
 }
 
 .brand-logo {
-  width: 24px;
-  height: 24px;
+  width: 28px;
+  height: 28px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -197,24 +205,44 @@ onBeforeUnmount(() => document.removeEventListener('mousedown', handleClickOutsi
 }
 
 .brand-logo svg {
-  width: 24px;
-  height: 24px;
+  width: 28px;
+  height: 28px;
   display: block;
 }
 
+.brand-text {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  min-width: 0;
+}
+
 .brand-title {
-  font-size: 16px;
+  font-size: 15px;
   font-weight: 600;
-  line-height: 1.4;
+  line-height: 1.2;
   letter-spacing: -0.015em;
   color: var(--sp-ink);
   white-space: nowrap;
+}
+
+.brand-slogan {
+  font-size: 11px;
+  font-weight: 400;
+  line-height: 1.25;
+  color: var(--sp-ink-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
 }
 
 .header-actions {
   display: flex;
   align-items: center;
   gap: 8px;
+  flex-shrink: 0;
 }
 
 .header-pill-btn {

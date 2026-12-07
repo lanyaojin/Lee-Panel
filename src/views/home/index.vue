@@ -11,7 +11,7 @@ import { edit as editGroupApi, saveSort as saveGroupSortApi } from '@/api/panel/
 import { copyToClipboard, isImeComposing, isSafeNavigationUrl, resetMobileViewportScale, sanitizeFooterHtml, setTitle, toSafeCssUrl, updateLocalUserInfo } from '@/utils/cmn'
 import { renderLanguageOptionIcon } from '@/utils/choiceIcons'
 import { languageOptions } from '@/utils/defaultData'
-import { computeGroupsMaxLinkCount, getItemExtraUrls, resolveLinkSlotLabel } from '@/utils/linkSlots'
+import { computeGroupsMaxLinkCount, getItemExtraUrls, itemHasLinkSlot, resolveLinkSlotLabel } from '@/utils/linkSlots'
 import type { Language } from '@/store/modules/app/helper'
 import { useAppStore, useAuthStore, usePanelState } from '@/store'
 import { resolveBackgroundImageSrc } from '@/store/modules/panel/helper'
@@ -211,6 +211,8 @@ const showHeroHeader = computed(() => showTopTitle.value || showTopClock.value)
 const effectiveBackgroundSrc = computed(() => resolveBackgroundImageSrc(panelState.panelConfig.backgroundImageSrc))
 const effectiveBackgroundCss = computed(() => toSafeCssUrl(effectiveBackgroundSrc.value))
 const isSearching = computed(() => currentSearchKeyword.value.trim() !== '' && Boolean(panelState.panelConfig.searchBoxSearchIcon))
+const isFilteringByLinkSlot = computed(() => Boolean(panelState.panelConfig.linkSlotFilterOnly) && activeLinkSlot.value > 0)
+const isFilteredView = computed(() => isSearching.value || isFilteringByLinkSlot.value)
 const dragGroupName = computed(() => `panel-items-${currentGroupType.value}`)
 const groupDragName = computed(() => `panel-groups-${currentGroupType.value}`)
 const safeFooterHtml = computed(() => sanitizeFooterHtml(panelState.panelConfig.footerHtml || ''))
@@ -256,21 +258,21 @@ let suppressBrandBlurCommit = false
 const collapsedGroupMap = ref<Record<number, boolean>>(loadCollapsedGroupMap())
 const canDragGroups = computed(() =>
   isLoggedIn.value
-  && !isSearching.value
+  && !isFilteredView.value
   && !mobileSearchExpanded.value
   && !mobileToolsExpanded.value
   && !isSavingSort.value
   && !isSavingGroupSort.value
   && editingGroupId.value === null,
 )
-const hasToggleableGroups = computed(() => !isSearching.value && items.value.length > 0)
+const hasToggleableGroups = computed(() => !isSearching.value && filterItems.value.length > 0)
 const allGroupsCollapsed = computed(() =>
-  hasToggleableGroups.value && items.value.every(g => Boolean(g.id && collapsedGroupMap.value[g.id])),
+  hasToggleableGroups.value && filterItems.value.every(g => Boolean(g.id && collapsedGroupMap.value[g.id])),
 )
 const draggableGroups = computed<ItemGroup[]>({
   get: () => filterItems.value,
   set: (next) => {
-    if (isSearching.value)
+    if (isFilteredView.value)
       return
     items.value = next
     filterItems.value = next
@@ -915,6 +917,12 @@ function handleSelectLinkSlot(key: string | number) {
   saveActiveLinkSlot(num)
 }
 
+function syncCurrentTypeMaxLinkCount() {
+  maxLinkCountByType.value[currentGroupType.value] = computeGroupsMaxLinkCount(items.value)
+  linkCountProbedByType.value[currentGroupType.value] = true
+  reconcileActiveLinkSlot()
+}
+
 function reconcileActiveLinkSlot() {
   if (
     activeLinkSlot.value > 0
@@ -1391,6 +1399,7 @@ function handleRightMenuSelect(key: string | number) {
             if (code === 0) {
               ms.success(t('common.deleteSuccess'))
               removeItemLocal(itemId, groupId)
+              syncCurrentTypeMaxLinkCount()
               refreshFilteredView()
               nextTick(() => recalcCatalogDots())
             }
@@ -1482,6 +1491,7 @@ function quickDeleteWebpage(item: Panel.ItemInfo) {
         if (code === 0) {
           ms.success(t('common.deleteSuccess'))
           removeItemLocal(itemId, groupId)
+          syncCurrentTypeMaxLinkCount()
           refreshFilteredView()
           nextTick(() => recalcCatalogDots())
         }
@@ -1582,27 +1592,39 @@ function removeItemLocal(itemId: number, groupId: number) {
 
 function refreshFilteredView() {
   const keyword = currentSearchKeyword.value.trim().toLowerCase()
-  if (keyword !== '' && panelState.panelConfig.searchBoxSearchIcon) {
-    const filtered: ItemGroup[] = []
-    for (const group of items.value) {
-      const matched = group.items?.filter(item =>
-        (item.title || '').toLowerCase().includes(keyword)
-        || (item.url || '').toLowerCase().includes(keyword)
-        || (item.description || '').toLowerCase().includes(keyword)
-        || (item.note || '').toLowerCase().includes(keyword),
-      )
-      if (matched && matched.length > 0)
-        filtered.push({ ...group, items: matched })
-    }
-    filterItems.value = filtered
-  }
-  else {
+  const searchActive = keyword !== '' && Boolean(panelState.panelConfig.searchBoxSearchIcon)
+  const slotFilterActive = isFilteringByLinkSlot.value
+  const targetSlot = activeLinkSlot.value
+
+  if (!searchActive && !slotFilterActive) {
     filterItems.value = items.value
+    return
   }
+
+  const filtered: ItemGroup[] = []
+  for (const group of items.value) {
+    let matched = group.items || []
+    if (slotFilterActive)
+      matched = matched.filter(item => itemHasLinkSlot(item, targetSlot))
+    if (searchActive) {
+      matched = matched.filter((item) => {
+        const activeUrl = resolveItemActiveUrl(item)
+        return (item.title || '').toLowerCase().includes(keyword)
+          || (item.url || '').toLowerCase().includes(keyword)
+          || activeUrl.toLowerCase().includes(keyword)
+          || (item.description || '').toLowerCase().includes(keyword)
+          || (item.note || '').toLowerCase().includes(keyword)
+      })
+    }
+    if (matched.length > 0)
+      filtered.push({ ...group, items: matched })
+  }
+  filterItems.value = filtered
 }
 
 function handleEditSuccess(item: Panel.ItemInfo) {
   upsertItemLocal(item)
+  syncCurrentTypeMaxLinkCount()
   if (item.itemIconGroupId && isGroupCollapsed(item.itemIconGroupId))
     setGroupCollapsed(item.itemIconGroupId, false)
   refreshFilteredView()
@@ -1719,7 +1741,7 @@ async function handleDragEnd(evt: any) {
     dragResetTimer = null
   }, 140)
 
-  if (!isLoggedIn.value || isSearching.value || isSavingSort.value) {
+  if (!isLoggedIn.value || isFilteredView.value || isSavingSort.value) {
     dragSnapshot = null
     return
   }
@@ -1905,7 +1927,7 @@ function handleToggleAllGroupsCollapsed() {
     return
   const nextCollapsed = !allGroupsCollapsed.value
   const nextMap = { ...collapsedGroupMap.value }
-  for (const g of items.value) {
+  for (const g of filterItems.value) {
     if (!g.id)
       continue
     if (nextCollapsed)
@@ -2042,7 +2064,7 @@ async function commitEditGroupTitle(group: ItemGroup, fromBlur = false) {
     if (target)
       target.title = trimmed
     group.title = trimmed
-    if (isSearching.value)
+    if (isFilteredView.value)
       refreshFilteredView()
     editingGroupId.value = null
     editingGroupTitle.value = ''
@@ -2146,14 +2168,12 @@ async function commitEditBrandTitle(fromBlur = false) {
   const prevTitle = panelState.panelConfig.logoText
   panelState.panelConfig.logoText = trimmed
   panelState.recordState()
-  setTitle(trimmed)
 
   try {
     const { ok, msg } = await panelState.savePanelConfigToCloud()
     if (!ok) {
       panelState.panelConfig.logoText = prevTitle
       panelState.recordState()
-      setTitle(prevTitle || 'AnGe-Panel')
       brandTitleError.value = msg || t('common.saveFail')
       ms.error(brandTitleError.value)
       suppressBrandBlurCommit = false
@@ -2168,7 +2188,6 @@ async function commitEditBrandTitle(fromBlur = false) {
   catch {
     panelState.panelConfig.logoText = prevTitle
     panelState.recordState()
-    setTitle(prevTitle || 'AnGe-Panel')
     ms.error(t('common.networkError'))
     suppressBrandBlurCommit = false
     nextTick(() => brandTitleInputRef.value?.focus())
@@ -2221,7 +2240,7 @@ async function handleGroupDragUpdate(evt: any) {
   await nextTick()
   if (reqSeq !== groupSortSeq || reqType !== currentGroupType.value)
     return
-  if (!isLoggedIn.value || isSearching.value)
+  if (!isLoggedIn.value || isFilteredView.value)
     return
   if (typeof evt?.oldIndex === 'number' && typeof evt?.newIndex === 'number' && evt.oldIndex === evt.newIndex)
     return
@@ -2507,10 +2526,12 @@ watch(
 )
 
 watch(
-  () => panelState.panelConfig.logoText,
-  (val) => {
-    if (val)
-      setTitle(val)
+  () => [activeLinkSlot.value, Boolean(panelState.panelConfig.linkSlotFilterOnly)],
+  () => {
+    refreshFilteredView()
+    if (editingGroupId.value !== null && !filterItems.value.some(g => Number(g.id) === editingGroupId.value))
+      cancelEditGroupTitle()
+    nextTick(() => recalcCatalogDots())
   },
 )
 
@@ -2560,8 +2581,7 @@ onMounted(() => {
   updateLocalUserInfo()
   getList()
   panelState.updatePanelConfigByCloud()
-  if (panelState.panelConfig.logoText)
-    setTitle(panelState.panelConfig.logoText)
+  setTitle()
 })
 
 onUnmounted(() => {
@@ -3305,6 +3325,12 @@ onUnmounted(() => {
             <span>{{ $t('panelHome.searchNoMatch', { keyword: currentSearchKeyword }) }}</span>
           </div>
 
+          <!-- 当前链接槽位无匹配 -->
+          <div v-else-if="!isLoading && filterItems.length === 0 && isFilteringByLinkSlot" class="sp-empty-state">
+            <SvgIcon icon="lucide:network" class="text-[28px] opacity-60" />
+            <span>{{ $t('panelHome.linkSlotNoMatch', { name: currentNetworkLabel }) }}</span>
+          </div>
+
           <!-- 分组列表（支持拖拽手柄排序、悬停行显改名/+、行内改名与整行展开/收缩） -->
           <VueDraggable
             v-else
@@ -3358,14 +3384,14 @@ onUnmounted(() => {
                   <div
                     class="sp-group-title-trigger"
                     :class="{
-                      'sp-group-drag-handle': isLoggedIn && !isSearching && editingGroupId !== itemGroup.id && canDragGroups,
+                      'sp-group-drag-handle': isLoggedIn && !isFilteredView && editingGroupId !== itemGroup.id && canDragGroups,
                       'is-editing': editingGroupId === itemGroup.id,
                     }"
                     @click.stop="(e) => handleGroupTitleTriggerClick(e, itemGroup)"
                     @dblclick="(e) => handleGroupTitleDblClick(e, itemGroup)"
                   >
                     <span
-                      v-if="isLoggedIn && !isSearching"
+                      v-if="isLoggedIn && !isFilteredView"
                       class="sp-group-drag-icon"
                       :class="{ 'is-disabled': !canDragGroups }"
                       aria-hidden="true"
@@ -3499,7 +3525,7 @@ onUnmounted(() => {
                           itemGroup.items.length === 0 && isDragging ? 'is-empty-dropzone' : '',
                         ]"
                         :style="{ gap: `${panelState.panelConfig.iconRowGapPx ?? panelState.panelConfig.webpageListGapPx ?? 15}px` }"
-                        :disabled="!isLoggedIn || isSearching || isMobile || isSavingSort"
+                        :disabled="!isLoggedIn || isFilteredView || isMobile || isSavingSort"
                         @choose="handleDragChoose"
                         @unchoose="handleDragUnchoose"
                         @start="handleDragStart"
@@ -3612,7 +3638,7 @@ onUnmounted(() => {
                           class="sp-icon-info-grid"
                           :class="itemGroup.items.length === 0 && isDragging ? 'is-empty-dropzone' : ''"
                           :style="iconGridGapStyle"
-                          :disabled="!isLoggedIn || isSearching || isMobile || isSavingSort"
+                          :disabled="!isLoggedIn || isFilteredView || isMobile || isSavingSort"
                           @choose="handleDragChoose"
                           @unchoose="handleDragUnchoose"
                           @start="handleDragStart"
@@ -3684,7 +3710,7 @@ onUnmounted(() => {
                           class="sp-icon-compact-grid"
                           :class="itemGroup.items.length === 0 && isDragging ? 'is-empty-dropzone' : ''"
                           :style="iconGridGapStyle"
-                          :disabled="!isLoggedIn || isSearching || isMobile || isSavingSort"
+                          :disabled="!isLoggedIn || isFilteredView || isMobile || isSavingSort"
                           @choose="handleDragChoose"
                           @unchoose="handleDragUnchoose"
                           @start="handleDragStart"

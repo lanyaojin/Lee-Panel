@@ -289,12 +289,14 @@ export function noticeCreate(info: Notice.NoticeInfo) {
   n = notification.create(option)
 }
 
-export function setTitle(title: string) {
-  document.title = title
+export const FIXED_APP_TITLE = 'AnGe-Panel'
+
+export function setTitle(_title?: string) {
+  document.title = FIXED_APP_TITLE
 }
 
-export function getTitle(title: string) {
-  document.title = title
+export function getTitle(_title?: string) {
+  document.title = FIXED_APP_TITLE
 }
 
 export async function updateLocalUserInfo() {

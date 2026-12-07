@@ -65,3 +65,12 @@ jobs:
           CWS_REFRESH_TOKEN: ${{ secrets.CWS_REFRESH_TOKEN }}
           CWS_ZIP_PATH: ext-release-assets/ange-panel-extension.zip
         run: node browser-extension/scripts/publish-cws.mjs
+
+      - name: Auto-upload & publish to Microsoft Edge Add-ons (if secrets configured)
+        env:
+          EDGE_PRODUCT_ID: ${{ secrets.EDGE_PRODUCT_ID }}
+          EDGE_CLIENT_ID: ${{ secrets.EDGE_CLIENT_ID }}
+          EDGE_API_KEY: ${{ secrets.EDGE_API_KEY }}
+          EDGE_ZIP_PATH: ext-release-assets/ange-panel-extension.zip
+          EDGE_RELEASE_TAG: ${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref_name }}
+        run: node browser-extension/scripts/publish-edge.mjs

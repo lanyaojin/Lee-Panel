@@ -1,13 +1,13 @@
 <script setup lang="ts">
 import type { ButtonProps, InputInst, InputProps } from 'naive-ui'
 import { NButton, NDropdown, NForm, NInput, useMessage, useOsTheme } from 'naive-ui'
-import { computed, h, nextTick, onMounted, reactive, ref, watch } from 'vue'
+import { computed, h, nextTick, onMounted, reactive, ref } from 'vue'
 import { getLoginConfig, login } from '@/api'
 import { useAppStore, useAuthStore, usePanelState } from '@/store'
 import { router } from '@/router'
-import i18n, { t } from '@/locales'
+import { t } from '@/locales'
 import { languageOptions } from '@/utils/defaultData'
-import { isImeComposing, resetMobileViewportScale, toSafeCssUrl } from '@/utils/cmn'
+import { isImeComposing, resetMobileViewportScale, setTitle, toSafeCssUrl } from '@/utils/cmn'
 import { isApiErrorNotified } from '@/utils/request/apiMessage'
 import {
   renderCheckIcon,
@@ -229,15 +229,6 @@ function handleSelectLanguage(key: string | number) {
     appStore.setLanguage(key)
 }
 
-watch(
-  () => i18n.global.locale,
-  () => {
-    const appName = t('common.appName') || 'AnGe-Panel'
-    document.title = `${t('login.loginButton')} - ${appName}`
-  },
-  { immediate: true },
-)
-
 function handleFormEnter(e: KeyboardEvent) {
   if (!isImeComposing(e)) {
     e.preventDefault()
@@ -325,6 +316,7 @@ function handleVisitPublic() {
 }
 
 onMounted(() => {
+  setTitle()
   getLoginConfig().then((res) => {
     if (res.code === 0 && res.data) {
       publicVisitEnabled.value = Boolean(res.data.publicVisitEnabled)
