@@ -590,17 +590,17 @@ onMounted(() => {
           </NButton>
         </div>
       </NForm>
-
-      <footer class="sp-login-footer">
-        <span>Powered by</span>
-        <a
-          href="https://github.com/liandu2024/AnGe-Panel"
-          target="_blank"
-          rel="noopener noreferrer"
-          class="sp-login-link"
-        >AnGe-Panel</a>
-      </footer>
     </main>
+
+    <footer class="sp-login-footer">
+      <span>Powered by</span>
+      <a
+        href="https://github.com/liandu2024/AnGe-Panel"
+        target="_blank"
+        rel="noopener noreferrer"
+        class="sp-login-link"
+      >AnGe-Panel</a>
+    </footer>
   </div>
 </template>
 
@@ -639,6 +639,7 @@ onMounted(() => {
   min-height: 100dvh;
   padding: 24px;
   display: flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
   background-color: var(--sp-canvas, #e2e8f0);
@@ -1065,23 +1066,52 @@ onMounted(() => {
 
 /* 底部版权 */
 .sp-login-footer {
+  position: relative;
+  z-index: 10;
   margin-top: 16px;
   text-align: center;
   font-size: 11.5px;
   line-height: 1.4;
   letter-spacing: 0.01em;
-  color: var(--sp-login-footer);
+  color: #52525b;
 }
 
 .sp-login-link {
   margin-left: 4px;
-  color: var(--sp-login-link);
+  color: #27272a;
   text-decoration: none;
   font-weight: 500;
   transition: color var(--sp-dur-fast) var(--sp-ease);
 }
 
-.sp-login-link:hover {
+.sp-login-page.is-light.is-wallpaper .sp-login-footer {
+  color: rgba(24, 24, 27, 0.76);
+  text-shadow: 0 1px 2px rgba(255, 255, 255, 0.55);
+}
+
+.sp-login-page.is-light.is-wallpaper .sp-login-link {
+  color: rgba(24, 24, 27, 0.94);
+}
+
+.sp-login-page.is-dark .sp-login-footer {
+  color: rgba(244, 244, 245, 0.64);
+}
+
+.sp-login-page.is-dark .sp-login-link {
+  color: rgba(244, 244, 245, 0.88);
+}
+
+.sp-login-page.is-dark.is-wallpaper .sp-login-footer {
+  color: rgba(244, 244, 245, 0.74);
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.38);
+}
+
+.sp-login-page.is-dark.is-wallpaper .sp-login-link {
+  color: rgba(255, 255, 255, 0.94);
+}
+
+.sp-login-link:hover,
+.sp-login-page .sp-login-link:hover {
   color: var(--sp-accent);
 }
 

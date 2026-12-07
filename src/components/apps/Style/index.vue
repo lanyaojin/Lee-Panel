@@ -1106,7 +1106,7 @@ onBeforeUnmount(() => {
 
     <!-- 底部操作 -->
     <div class="sp-settings-footer">
-      <NPopconfirm @positive-click="resetPanelConfig">
+      <NPopconfirm :positive-button-props="{ type: 'error' }" @positive-click="resetPanelConfig">
         <template #trigger>
           <NButton size="small" secondary type="error">
             {{ $t('common.reset') }}

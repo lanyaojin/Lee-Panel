@@ -552,12 +552,13 @@ onMounted(() => {
                 size="tiny"
                 secondary
                 :disabled="isRowToggling(item.id)"
+                :aria-label="$t('common.edit')"
+                :title="$t('common.edit')"
                 @click="handleEditGroup(item)"
               >
                 <template #icon>
                   <SvgIcon icon="lucide:square-pen" />
                 </template>
-                {{ $t('common.edit') }}
               </NButton>
               <NButton
                 size="tiny"
@@ -565,6 +566,7 @@ onMounted(() => {
                 type="error"
                 :disabled="isRowToggling(item.id)"
                 :aria-label="$t('common.delete')"
+                :title="$t('common.delete')"
                 @click="handleDelete(item)"
               >
                 <template #icon>

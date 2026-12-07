@@ -325,7 +325,17 @@ func (a UsersApi) GetList(c *gin.Context) {
 		return
 	}
 
-	apiReturn.SuccessListData(c, list, count)
+	var adminCount int64
+	if err := global.Db.Model(&models.User{}).Where("role = ? AND status = ?", 1, 1).Count(&adminCount).Error; err != nil {
+		apiReturn.ErrorDatabase(c, err.Error())
+		return
+	}
+
+	apiReturn.SuccessData(c, gin.H{
+		"list":       list,
+		"count":      count,
+		"adminCount": adminCount,
+	})
 }
 
 func (a UsersApi) SetPublicVisitUser(c *gin.Context) {

@@ -98,8 +98,10 @@ const allApps = computed<AppItem[]>(() => [
   ...adminApps.value,
 ])
 
+const isAdminRole = computed(() => authStore.userInfo?.role === 1)
+
 const currentUserRoleText = computed(() =>
-  authStore.userInfo?.role === 1 ? t('common.role.admin') : t('common.role.regularUser'),
+  isAdminRole.value ? t('common.role.admin') : t('common.role.regularUser'),
 )
 
 const currentAppTitle = computed(() => {
@@ -235,7 +237,7 @@ onUnmounted(() => {
         <div class="sp-starter-user">
           <div class="sp-user-identity">
             <span class="sp-user-name">{{ authStore.userInfo?.name || authStore.userInfo?.username }}</span>
-            <span class="sp-user-role">{{ $t('settingUserInfo.roleSuffix', { role: currentUserRoleText }) }}</span>
+            <span class="sp-user-role" :class="{ 'is-admin': isAdminRole }">{{ currentUserRoleText }}</span>
           </div>
           <button
             type="button"
@@ -425,7 +427,8 @@ onUnmounted(() => {
 
 .sp-user-identity {
   display: inline-flex;
-  align-items: baseline;
+  align-items: center;
+  gap: 6px;
   min-width: 0;
   flex: 1;
 }
@@ -440,10 +443,23 @@ onUnmounted(() => {
 }
 
 .sp-user-role {
-  font-size: 12px;
-  color: var(--sp-ink-muted);
+  display: inline-flex;
+  align-items: center;
+  height: 19px;
+  padding: 0 7px;
+  border-radius: var(--sp-ui-radius-pill);
+  background-color: var(--sp-subtle);
+  color: var(--sp-ink-secondary);
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1;
   white-space: nowrap;
   flex-shrink: 0;
+}
+
+.sp-user-role.is-admin {
+  background-color: var(--sp-accent-tint);
+  color: var(--sp-accent);
 }
 
 .sp-user-logout-btn {

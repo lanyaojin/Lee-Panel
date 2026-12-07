@@ -17,6 +17,11 @@ const panelState = usePanelState()
 const ms = useMessage()
 const dialog = useDialog()
 
+const isAdminRole = computed(() => authStore.userInfo?.role === 1)
+const currentUserRoleText = computed(() =>
+  isAdminRole.value ? t('common.role.admin') : t('common.role.regularUser'),
+)
+
 const nickName = ref(authStore.userInfo?.name || '')
 const isEditNickNameStatus = ref(false)
 const nickNameError = ref('')
@@ -300,8 +305,13 @@ function handleLogout() {
           <div class="sp-ui-label">
             {{ $t('common.username') }}
           </div>
-          <div class="sp-ui-value font-mono-tabular">
-            {{ authStore.userInfo?.username }}
+          <div class="sp-ui-account-row">
+            <span class="sp-ui-value font-mono-tabular">
+              {{ authStore.userInfo?.username }}
+            </span>
+            <span class="sp-ui-role-pill" :class="{ 'is-admin': isAdminRole }">
+              {{ currentUserRoleText }}
+            </span>
           </div>
         </div>
       </div>
@@ -458,6 +468,34 @@ function handleLogout() {
   font-size: 13.5px;
   line-height: 1.45;
   color: var(--sp-ink-secondary);
+}
+
+.sp-ui-account-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 2px;
+  flex-wrap: wrap;
+}
+
+.sp-ui-role-pill {
+  display: inline-flex;
+  align-items: center;
+  height: 21px;
+  padding: 0 8px;
+  border-radius: var(--sp-ui-radius-pill);
+  background-color: var(--sp-subtle);
+  color: var(--sp-ink-secondary);
+  font-size: 11.5px;
+  font-weight: 500;
+  line-height: 1;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.sp-ui-role-pill.is-admin {
+  background-color: var(--sp-accent-tint);
+  color: var(--sp-accent);
 }
 
 .sp-ui-password-section {

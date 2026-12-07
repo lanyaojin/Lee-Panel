@@ -27,7 +27,7 @@ const importRoundModalShow = ref(false)
 const loading = ref(false)
 const exportLoading = ref(false)
 const uploadLoading = ref(false)
-const version = ref(import.meta.env.VITE_APP_VERSION || '2.39')
+const version = ref(import.meta.env.VITE_APP_VERSION || '2.40')
 
 const importObj = ref<ImportJsonResult | null>(null)
 const pendingZipFile = ref<File | null>(null)
@@ -503,7 +503,7 @@ async function handleStartImport() {
             <div class="sp-io-desc">
               {{ $t('apps.exportImport.overwriteImportDesc') }}
             </div>
-            <NButton type="warning" size="small" secondary :loading="uploadLoading">
+            <NButton type="error" size="small" secondary :loading="uploadLoading">
               {{ $t('apps.exportImport.selectOverwriteFile') }}
             </NButton>
           </div>

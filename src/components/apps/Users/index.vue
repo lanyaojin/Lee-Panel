@@ -1,6 +1,6 @@
 <script lang="ts" setup>
 import { computed, h, onMounted, reactive, ref } from 'vue'
-import { NButton, NDataTable, NDropdown, NInput, NTag, useDialog, useMessage } from 'naive-ui'
+import { NButton, NDataTable, NInput, NSwitch, NTag, useDialog, useMessage } from 'naive-ui'
 import type { DataTableColumns } from 'naive-ui'
 import EditUser from './EditUser/index.vue'
 import { getPublicVisitUser, setPublicVisitUser, deletes as usersDeletes, getList as usersGetList } from '@/api/panel/users'
@@ -19,7 +19,49 @@ const keyword = ref<string>('')
 const editUserUserInfo = ref<User.Info>()
 const dialog = useDialog()
 const publicVisitUserId = ref<number | null>(null)
+const togglingPublicUserId = ref<number | null>(null)
+const totalAdminCount = ref<number | null>(null)
 const userList = ref<User.Info[]>([])
+
+function isLastAdmin(row: User.Info): boolean {
+  if (row.role !== AdminAuthRole.admin)
+    return false
+  if (row.status !== undefined && row.status !== 1)
+    return false
+  return totalAdminCount.value !== null && totalAdminCount.value <= 1
+}
+
+async function handleTogglePublicVisit(row: User.Info, nextPublic: boolean) {
+  const rowId = row.id as number | undefined
+  if (!rowId || togglingPublicUserId.value !== null)
+    return
+  const isCurrentlyPublic = Boolean(publicVisitUserId.value && publicVisitUserId.value === rowId)
+  if (isCurrentlyPublic === nextPublic)
+    return
+
+  const prevPublicUserId = publicVisitUserId.value
+  // 互斥切换：全站仅允许公开一个账号，打开新账号时另一个自动关闭
+  publicVisitUserId.value = nextPublic ? rowId : null
+  togglingPublicUserId.value = rowId
+  try {
+    const res = await setPublicVisitUser(nextPublic ? rowId : null)
+    if (res.code === 0) {
+      message.success(t('common.success'))
+    }
+    else {
+      publicVisitUserId.value = prevPublicUserId
+      if (!isApiErrorNotified(res))
+        message.error(res.msg || t('common.failed'))
+    }
+  }
+  catch {
+    publicVisitUserId.value = prevPublicUserId
+    message.error(t('common.failed'))
+  }
+  finally {
+    togglingPublicUserId.value = null
+  }
+}
 
 const createColumns = ({
   update,
@@ -32,14 +74,53 @@ const createColumns = ({
       key: 'username',
       render(row: User.Info) {
         const badges = []
-        if (publicVisitUserId.value && publicVisitUserId.value === row.id)
-          badges.push(h(NTag, { size: 'tiny', type: 'success', bordered: false }, { default: () => t('adminSettingUsers.pblicText') }))
         if (row.username === authStore.userInfo?.username)
           badges.push(h(NTag, { size: 'tiny', type: 'info', bordered: false }, { default: () => t('adminSettingUsers.currentUseUsername') }))
 
         return h('div', { class: 'flex items-center gap-1.5 flex-wrap' }, [
           h('span', { class: 'font-medium' }, row.username || '-'),
           ...badges,
+        ])
+      },
+    },
+    {
+      title: t('apps.itemGroupManage.visibility'),
+      key: 'publicVisit',
+      width: 136,
+      render(row: User.Info) {
+        const isPublic = Boolean(publicVisitUserId.value && publicVisitUserId.value === row.id)
+        const isBusy = togglingPublicUserId.value !== null
+        const isRowLoading = togglingPublicUserId.value === row.id
+
+        return h('div', { class: 'sp-user-visibility-switch' }, [
+          h(
+            'button',
+            {
+              type: 'button',
+              class: ['sp-user-vis-label', { 'is-active': !isPublic }],
+              disabled: isBusy,
+              onClick: () => handleTogglePublicVisit(row, false),
+            },
+            t('apps.itemGroupManage.visibilityPrivate'),
+          ),
+          h(NSwitch, {
+            'size': 'small',
+            'value': isPublic,
+            'loading': isRowLoading,
+            'disabled': isBusy && !isRowLoading,
+            'aria-label': `${t('apps.itemGroupManage.visibility')}: ${isPublic ? t('apps.itemGroupManage.visibilityShared') : t('apps.itemGroupManage.visibilityPrivate')}`,
+            'onUpdate:value': (val: boolean) => handleTogglePublicVisit(row, val),
+          }),
+          h(
+            'button',
+            {
+              type: 'button',
+              class: ['sp-user-vis-label', { 'is-active is-public': isPublic }],
+              disabled: isBusy,
+              onClick: () => handleTogglePublicVisit(row, true),
+            },
+            t('apps.itemGroupManage.visibilityShared'),
+          ),
         ])
       },
     },
@@ -64,52 +145,37 @@ const createColumns = ({
     {
       title: t('common.action'),
       key: 'action',
-      width: 72,
+      width: 96,
       render(row) {
-        const btn = h(
-          NButton,
-          {
-            'strong': true,
-            'tertiary': true,
-            'size': 'small',
-            'title': t('common.action'),
-            'aria-label': t('common.action'),
-          },
-          { default: () => h(SvgIcon, { icon: 'lucide:ellipsis' }) },
-        )
-
-        return h(NDropdown, {
-          trigger: 'click',
-          onSelect(key: string | number) {
-            switch (key) {
-              case 'update':
-                update(row)
-                break
-              case 'publicMode':
-                if (publicVisitUserId.value && publicVisitUserId.value === row.id) {
-                  setPublicVisitUser(null).then(({ code, msg }) => {
-                    if (code === 0) {
-                      publicVisitUserId.value = null
-                      message.success(t('common.success'))
-                    }
-                    else {
-                      message.error(msg || t('common.failed'))
-                    }
-                  })
-                }
-                else {
-                  setPublicVisitUser(row.id as number).then(({ code, msg }) => {
-                    if (code === 0) {
-                      publicVisitUserId.value = row.id as number
-                      message.success(t('common.success'))
-                    }
-                    else {
-                      message.error(msg || t('common.failed'))
-                    }
-                  })
-                }
-                break
-              case 'delete':
+        const isRowToggling = togglingPublicUserId.value === row.id
+        const lastAdmin = isLastAdmin(row)
+        const deleteDisabled = isRowToggling || lastAdmin
+        const deleteTitle = lastAdmin ? t('apiErrorMsg.keepOneAdmin') : t('common.delete')
+        return h('div', { class: 'flex items-center gap-2' }, [
+          h(
+            NButton,
+            {
+              'size': 'tiny',
+              'secondary': true,
+              'disabled': isRowToggling,
+              'title': t('common.edit'),
+              'aria-label': t('common.edit'),
+              'onClick': () => update(row),
+            },
+            { icon: () => h(SvgIcon, { icon: 'lucide:square-pen' }) },
+          ),
+          h(
+            NButton,
+            {
+              'size': 'tiny',
+              'secondary': true,
+              'type': lastAdmin ? undefined : 'error',
+              'disabled': deleteDisabled,
+              'title': deleteTitle,
+              'aria-label': deleteTitle,
+              'onClick': () => {
+                if (deleteDisabled)
+                  return
                 dialog.warning({
                   title: t('common.warning'),
                   content: t('adminSettingUsers.deletePromptContent', { name: row.name, username: row.username }),
@@ -120,22 +186,11 @@ const createColumns = ({
                     deletes([row.id as number])
                   },
                 })
-                break
-              default:
-                break
-            }
-          },
-          options: [
-            { label: t('common.edit'), key: 'update' },
-            {
-              label: (publicVisitUserId.value && publicVisitUserId.value === row.id)
-                ? t('adminSettingUsers.unsetPublicMode')
-                : t('adminSettingUsers.setPublicMode'),
-              key: 'publicMode',
+              },
             },
-            { label: t('common.delete'), key: 'delete' },
-          ],
-        }, { default: () => btn })
+            { icon: () => h(SvgIcon, { icon: 'lucide:trash-2' }) },
+          ),
+        ])
       },
     },
   ]
@@ -203,12 +258,20 @@ async function getList(page: number | null) {
     if (kw)
       req.keyword = kw
 
-    const { code, data } = await usersGetList<Common.ListResponse<User.Info[]>>(req)
+    const { code, data } = await usersGetList<Common.ListResponse<User.Info[]> & { adminCount?: number }>(req)
     if (seq !== userListSeq)
       return
     if (code === 0) {
       pagination.itemCount = data.count || 0
       userList.value = data.list || []
+      if (typeof data.adminCount === 'number') {
+        totalAdminCount.value = data.adminCount
+      }
+      else if (!kw && req.page === 1 && userList.value.length >= pagination.itemCount) {
+        totalAdminCount.value = userList.value.filter(
+          u => u.role === AdminAuthRole.admin && (u.status === undefined || u.status === 1),
+        ).length
+      }
     }
   }
   finally {
@@ -220,6 +283,8 @@ async function getList(page: number | null) {
 async function deletes(ids: number[]) {
   const res = await usersDeletes(ids)
   if (res.code === 0) {
+    if (publicVisitUserId.value && ids.includes(publicVisitUserId.value))
+      publicVisitUserId.value = null
     message.success(t('common.deleteSuccess'))
     getList(null)
   }
@@ -309,5 +374,44 @@ onMounted(() => {
   justify-content: space-between;
   gap: 12px;
   flex-wrap: wrap;
+}
+
+.sp-users-wrap :deep(.sp-user-visibility-switch) {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  flex-shrink: 0;
+}
+
+.sp-users-wrap :deep(.sp-user-vis-label) {
+  border: none;
+  background: transparent;
+  padding: 0;
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 1;
+  color: var(--sp-ink-muted);
+  cursor: pointer;
+  white-space: nowrap;
+  user-select: none;
+  transition: color var(--sp-dur-fast) var(--sp-ease);
+}
+
+.sp-users-wrap :deep(.sp-user-vis-label:hover:not(:disabled)) {
+  color: var(--sp-ink);
+}
+
+.sp-users-wrap :deep(.sp-user-vis-label.is-active) {
+  color: var(--sp-ink);
+  font-weight: 500;
+}
+
+.sp-users-wrap :deep(.sp-user-vis-label.is-active.is-public) {
+  color: var(--sp-accent);
+}
+
+.sp-users-wrap :deep(.sp-user-vis-label:disabled) {
+  cursor: not-allowed;
+  opacity: 0.55;
 }
 </style>
