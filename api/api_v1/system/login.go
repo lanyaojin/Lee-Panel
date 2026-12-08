@@ -254,6 +254,7 @@ func (l LoginApi) Login(c *gin.Context) {
 		info.Token = bToken
 	}
 
+	info.UserId = info.ID
 	info.Password = ""
 	info.ReferralCode = ""
 

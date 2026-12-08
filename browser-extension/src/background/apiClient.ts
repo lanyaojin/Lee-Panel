@@ -148,7 +148,7 @@ export async function loginPanelInstance(
     timeoutMs: 12000,
   })
   const token = typeof data?.token === 'string' ? data.token.trim() : ''
-  const userId = Number(data?.userId ?? data?.id ?? 0)
+  const userId = Number(data?.userId || data?.id || 0)
   if (!token || !userId)
     throw new PanelApiError('auth', 'Invalid login response')
   return {
@@ -168,7 +168,7 @@ export async function verifyUserSession(
     '/api/user/getInfo',
     { token, timeoutMs: 8000 },
   )
-  const userId = Number(data?.userId ?? data?.id ?? 0)
+  const userId = Number(data?.userId || data?.id || 0)
   if (!userId)
     throw new PanelApiError('auth', 'Invalid user session')
   return {
