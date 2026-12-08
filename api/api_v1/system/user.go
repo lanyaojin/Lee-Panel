@@ -82,6 +82,7 @@ func (a *UserApi) GetAuthInfo(c *gin.Context) {
 		return
 	}
 	user.ID = userInfo.ID
+	user.UserId = userInfo.ID
 	user.HeadImage = userInfo.HeadImage
 	user.Name = userInfo.Name
 	user.Role = userInfo.Role

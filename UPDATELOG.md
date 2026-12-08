@@ -1,6 +1,15 @@
 # 更新说明
 > 老用户版本升级需要看升级说明，并且一定提前备份好重要数据。新用户可以直接使用最新版本。
 
+## v2.48
+> Linux 与 OpenWrt 用户可在「系统设置 / 关于」点击「检查新版本」直接一键原地热升级；Docker 用户拉取最新镜像保留 `/data` 即可无损升级。
+
+- **修复浏览器插件登录报 Invalid login response**：
+  - 根因：后端 Login 返回的 User 结构体中 userId 字段（gorm:"-"）从未赋值恒为 0，插件用 `userId ?? id` 解析时 0 不会落到 id，误判登录响应无效；密码本身是对的；
+  - 后端 Login 与 GetAuthInfo 返回前补 `UserId = ID`；插件 loginPanelInstance 与 verifyUserSession 解析改 `userId || id || 0`，插件升 v1.0.7 并加回归测试；
+  - 完整引用闭包改名 `-v248`，旧文件保留。已装旧插件的用户需重新下载安装 v1.0.7 插件包。
+- 版本更新为 2.48。
+
 ## v2.43
 > Linux 与 OpenWrt 用户可在「系统设置 / 关于」点击「检查新版本」直接一键原地热升级；Docker 用户拉取最新镜像保留 `/data` 即可无损升级。
 
