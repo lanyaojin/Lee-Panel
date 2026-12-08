@@ -10,6 +10,7 @@
       "roleRequired": "请选择角色",
       "usernameRequired": "请输入账号，至少4个字符"
     },
+    "multiAccountNeedTwoUsers": "至少需要 2 个账号才可开启多账号切换",
     "multiAccountSwitch": "多账号切换",
     "multiAccountSwitchDesc": "开启多账号切换后，同一浏览器可保持多个账号登录并在首页顶栏快速切换，各账号数据相互独立。",
     "passwordPlaceholder": "请输入密码",
@@ -43,6 +44,7 @@
     "duplicateUrl": "已有重复链接：[{url}]，请修改",
     "keepOneAdmin": "请至少保留一位管理员",
     "loginTooManyAttempts": "登录失败次数过多，请 15 分钟后再试",
+    "multiAccountNeedTwoUsers": "至少需要 2 个账号才可开启多账号切换",
     "passwordTooManyAttempts": "密码校验失败次数过多，请 15 分钟后再试"
   },
   "appLauncher": {

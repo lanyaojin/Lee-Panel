@@ -283,19 +283,22 @@ func TestUsersDeleteAndRecreateSameUsername(t *testing.T) {
 
 func TestUsersMultiAccountSwitchGetAndSet(t *testing.T) {
 	db, _ := setupPanelTestEnv(t)
-	if err := db.AutoMigrate(&models.SystemSetting{}); err != nil {
-		t.Fatalf("automigrate system_setting failed: %v", err)
+	if err := db.AutoMigrate(&models.SystemSetting{}, &models.ModuleConfig{}); err != nil {
+		t.Fatalf("automigrate system_setting/module_config failed: %v", err)
 	}
 
 	prevModelsDB := models.Db
 	prevSetting := global.SystemSetting
+	prevUserToken := global.UserToken
 	models.Db = db
 	global.SystemSetting = &systemSetting.SystemSettingCache{
 		Cache: cache.NewGoCache[interface{}](time.Hour, time.Minute),
 	}
+	global.UserToken = cache.NewGoCache[models.User](time.Hour, time.Minute)
 	t.Cleanup(func() {
 		models.Db = prevModelsDB
 		global.SystemSetting = prevSetting
+		global.UserToken = prevUserToken
 	})
 
 	admin := models.User{
@@ -313,8 +316,9 @@ func TestUsersMultiAccountSwitchGetAndSet(t *testing.T) {
 	api := UsersApi{}
 	r.POST("/users/getMultiAccountSwitch", middleware.AdminInterceptor, api.GetMultiAccountSwitch)
 	r.POST("/users/setMultiAccountSwitch", middleware.AdminInterceptor, api.SetMultiAccountSwitch)
+	r.POST("/users/deletes", middleware.AdminInterceptor, api.Deletes)
 
-	readFlag := func() bool {
+	readFlag := func() (bool, int64) {
 		w := httptest.NewRecorder()
 		req := httptest.NewRequest(http.MethodPost, "/users/getMultiAccountSwitch", bytes.NewReader([]byte(`{}`)))
 		req.Header.Set("Content-Type", "application/json")
@@ -322,16 +326,17 @@ func TestUsersMultiAccountSwitchGetAndSet(t *testing.T) {
 		var resp struct {
 			Code int `json:"code"`
 			Data struct {
-				Enabled bool `json:"enabled"`
+				Enabled        bool  `json:"enabled"`
+				TotalUserCount int64 `json:"totalUserCount"`
 			} `json:"data"`
 		}
 		if err := json.Unmarshal(w.Body.Bytes(), &resp); err != nil || resp.Code != 0 {
 			t.Fatalf("unexpected getMultiAccountSwitch response: %s", w.Body.String())
 		}
-		return resp.Data.Enabled
+		return resp.Data.Enabled, resp.Data.TotalUserCount
 	}
 
-	writeFlag := func(enabled bool) {
+	writeFlagRaw := func(enabled bool) (int, bool) {
 		raw, _ := json.Marshal(map[string]any{"enabled": enabled})
 		w := httptest.NewRecorder()
 		req := httptest.NewRequest(http.MethodPost, "/users/setMultiAccountSwitch", bytes.NewReader(raw))
@@ -343,38 +348,31 @@ func TestUsersMultiAccountSwitchGetAndSet(t *testing.T) {
 				Enabled bool `json:"enabled"`
 			} `json:"data"`
 		}
-		if err := json.Unmarshal(w.Body.Bytes(), &resp); err != nil || resp.Code != 0 || resp.Data.Enabled != enabled {
-			t.Fatalf("unexpected setMultiAccountSwitch(%v) response: %s", enabled, w.Body.String())
+		if err := json.Unmarshal(w.Body.Bytes(), &resp); err != nil {
+			t.Fatalf("decode setMultiAccountSwitch(%v) failed: %v (body=%s)", enabled, err, w.Body.String())
+		}
+		return resp.Code, resp.Data.Enabled
+	}
+
+	writeFlag := func(enabled bool) {
+		code, gotEnabled := writeFlagRaw(enabled)
+		if code != 0 || gotEnabled != enabled {
+			t.Fatalf("unexpected setMultiAccountSwitch(%v): code=%d enabled=%v", enabled, code, gotEnabled)
 		}
 	}
 
-	// 默认关闭
-	if readFlag() {
-		t.Fatalf("expected multiAccountSwitch default false")
+	// 1. 默认关闭，且仅 1 个账号时拒绝开启
+	if enabled, total := readFlag(); enabled || total != 1 {
+		t.Fatalf("expected default enabled=false total=1, got enabled=%v total=%d", enabled, total)
+	}
+	if code, _ := writeFlagRaw(true); code == 0 {
+		t.Fatalf("expected enabling multiAccountSwitch to be rejected when only 1 account exists")
+	}
+	if enabled, _ := readFlag(); enabled {
+		t.Fatalf("expected multiAccountSwitch to remain false after single-account rejection")
 	}
 
-	// 开启并持久化读回
-	writeFlag(true)
-	if !readFlag() {
-		t.Fatalf("expected multiAccountSwitch true after enabling")
-	}
-
-	// 缺少 enabled 字段必须拒绝，不得静默关闭已开启的开关
-	wMissing := httptest.NewRecorder()
-	reqMissing := httptest.NewRequest(http.MethodPost, "/users/setMultiAccountSwitch", bytes.NewReader([]byte(`{}`)))
-	reqMissing.Header.Set("Content-Type", "application/json")
-	r.ServeHTTP(wMissing, reqMissing)
-	var missingResp struct {
-		Code int `json:"code"`
-	}
-	if err := json.Unmarshal(wMissing.Body.Bytes(), &missingResp); err != nil || missingResp.Code == 0 {
-		t.Fatalf("expected missing enabled payload to be rejected, got: %s", wMissing.Body.String())
-	}
-	if !readFlag() {
-		t.Fatalf("expected multiAccountSwitch to remain true after rejected missing-field request")
-	}
-
-	// 非管理员访问必须被 AdminInterceptor 拦截返回 1005
+	// 2. 新增第 2 个普通账号后，允许开启并持久化读回
 	regular := models.User{
 		Username: "regular_multi",
 		Password: cmn.PasswordEncryption("123456"),
@@ -385,6 +383,28 @@ func TestUsersMultiAccountSwitchGetAndSet(t *testing.T) {
 	if err := db.Create(&regular).Error; err != nil {
 		t.Fatalf("create regular user failed: %v", err)
 	}
+
+	writeFlag(true)
+	if enabled, total := readFlag(); !enabled || total != 2 {
+		t.Fatalf("expected enabled=true total=2 after enabling, got enabled=%v total=%d", enabled, total)
+	}
+
+	// 3. 缺少 enabled 字段必须拒绝，不得静默关闭已开启的开关
+	wMissing := httptest.NewRecorder()
+	reqMissing := httptest.NewRequest(http.MethodPost, "/users/setMultiAccountSwitch", bytes.NewReader([]byte(`{}`)))
+	reqMissing.Header.Set("Content-Type", "application/json")
+	r.ServeHTTP(wMissing, reqMissing)
+	var missingResp struct {
+		Code int `json:"code"`
+	}
+	if err := json.Unmarshal(wMissing.Body.Bytes(), &missingResp); err != nil || missingResp.Code == 0 {
+		t.Fatalf("expected missing enabled payload to be rejected, got: %s", wMissing.Body.String())
+	}
+	if enabled, _ := readFlag(); !enabled {
+		t.Fatalf("expected multiAccountSwitch to remain true after rejected missing-field request")
+	}
+
+	// 4. 非管理员访问必须被 AdminInterceptor 拦截返回 1005
 	rReg := newTestRouterWithUser(regular)
 	rReg.POST("/users/getMultiAccountSwitch", middleware.AdminInterceptor, api.GetMultiAccountSwitch)
 	rReg.POST("/users/setMultiAccountSwitch", middleware.AdminInterceptor, api.SetMultiAccountSwitch)
@@ -401,9 +421,32 @@ func TestUsersMultiAccountSwitchGetAndSet(t *testing.T) {
 		}
 	}
 
-	// 再次关闭
-	writeFlag(false)
-	if readFlag() {
-		t.Fatalf("expected multiAccountSwitch false after disabling")
+	// 5. 删除第 2 个账号仅剩 1 个账号时：自动持久化关闭多账号切换，且不可再开启
+	delPayload, _ := json.Marshal(map[string]any{"userIds": []uint{regular.ID}})
+	wDel := httptest.NewRecorder()
+	reqDel := httptest.NewRequest(http.MethodPost, "/users/deletes", bytes.NewReader(delPayload))
+	reqDel.Header.Set("Content-Type", "application/json")
+	r.ServeHTTP(wDel, reqDel)
+	var delResp struct {
+		Code int `json:"code"`
+		Data struct {
+			RemainingUserCount int64 `json:"remainingUserCount"`
+			MultiAccountSwitch bool  `json:"multiAccountSwitch"`
+		} `json:"data"`
+	}
+	if err := json.Unmarshal(wDel.Body.Bytes(), &delResp); err != nil || delResp.Code != 0 {
+		t.Fatalf("delete second user failed: %s", wDel.Body.String())
+	}
+	if delResp.Data.RemainingUserCount != 1 || delResp.Data.MultiAccountSwitch {
+		t.Fatalf("expected remainingUserCount=1 multiAccountSwitch=false after delete, got %+v", delResp.Data)
+	}
+	if systemSetting.GetMultiAccountSwitchEnabled(global.SystemSetting) {
+		t.Fatalf("expected persisted PANEL_MULTI_ACCOUNT_SWITCH to be auto-disabled when only 1 user remains")
+	}
+	if enabled, total := readFlag(); enabled || total != 1 {
+		t.Fatalf("expected enabled=false total=1 after deleting down to 1 user, got enabled=%v total=%d", enabled, total)
+	}
+	if code, _ := writeFlagRaw(true); code == 0 {
+		t.Fatalf("expected re-enabling to be rejected when only 1 account remains")
 	}
 }

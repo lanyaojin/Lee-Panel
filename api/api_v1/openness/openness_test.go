@@ -244,7 +244,7 @@ func TestLoginConfigPublicVisitEnabledFlag(t *testing.T) {
 }
 
 func TestLoginConfigMultiAccountSwitchFlag(t *testing.T) {
-	_ = setupOpennessTestDB(t)
+	db := setupOpennessTestDB(t)
 	global.SystemSetting = &systemSetting.SystemSettingCache{}
 
 	api := Openness{}
@@ -272,11 +272,21 @@ func TestLoginConfigMultiAccountSwitchFlag(t *testing.T) {
 	if fetchFlag() {
 		t.Fatalf("expected multiAccountSwitch=false by default")
 	}
+	// 账号不足 2 个时，即使底层配置为 true，loginConfig 也必须返回 false
+	u1 := models.User{Username: "multi_u1", Name: "U1", Status: 1, Role: 1}
+	db.Create(&u1)
 	if err := global.SystemSetting.Set(systemSetting.PANEL_MULTI_ACCOUNT_SWITCH, true); err != nil {
 		t.Fatalf("enable multiAccountSwitch failed: %v", err)
 	}
+	if fetchFlag() {
+		t.Fatalf("expected multiAccountSwitch=false when only 1 account exists")
+	}
+
+	// 达到 2 个账号后生效返回 true
+	u2 := models.User{Username: "multi_u2", Name: "U2", Status: 1, Role: 2}
+	db.Create(&u2)
 	if !fetchFlag() {
-		t.Fatalf("expected multiAccountSwitch=true after setting enabled")
+		t.Fatalf("expected multiAccountSwitch=true when >=2 accounts exist and enabled")
 	}
 	if err := global.SystemSetting.Set(systemSetting.PANEL_MULTI_ACCOUNT_SWITCH, false); err != nil {
 		t.Fatalf("disable multiAccountSwitch failed: %v", err)

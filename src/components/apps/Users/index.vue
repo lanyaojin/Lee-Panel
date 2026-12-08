@@ -1,6 +1,6 @@
 <script lang="ts" setup>
 import { computed, h, onMounted, reactive, ref, watch } from 'vue'
-import { NButton, NDataTable, NInput, NSwitch, NTag, useDialog, useMessage } from 'naive-ui'
+import { NButton, NDataTable, NInput, NSwitch, NTag, NTooltip, useDialog, useMessage } from 'naive-ui'
 import type { DataTableColumns } from 'naive-ui'
 import EditUser from './EditUser/index.vue'
 import { getMultiAccountSwitch, getPublicVisitUser, setMultiAccountSwitch, setPublicVisitUser, deletes as usersDeletes, getList as usersGetList } from '@/api/panel/users'
@@ -25,19 +25,41 @@ const togglingMultiAccount = ref<boolean>(false)
 let publicVisitMutationVer = 0
 let multiAccountSwitchMutationVer = 0
 
+const totalAdminCount = ref<number | null>(null)
+const totalUserCount = ref<number | null>(null)
+const userList = ref<User.Info[]>([])
+
+const isSingleAccountOnly = computed(() =>
+  totalUserCount.value !== null && totalUserCount.value < 2,
+)
+const isMultiAccountSwitchDisabled = computed(() =>
+  togglingMultiAccount.value || totalUserCount.value === null || isSingleAccountOnly.value,
+)
+
 watch(
   () => authStore.multiAccountSwitch,
   (val) => {
     if (!togglingMultiAccount.value)
-      multiAccountSwitch.value = val
+      multiAccountSwitch.value = isSingleAccountOnly.value ? false : val
   },
 )
-const totalAdminCount = ref<number | null>(null)
-const userList = ref<User.Info[]>([])
+
+function syncTotalUserCount(nextTotal: number) {
+  totalUserCount.value = nextTotal
+  if (nextTotal < 2 && (multiAccountSwitch.value || authStore.multiAccountSwitch)) {
+    multiAccountSwitchMutationVer += 1
+    multiAccountSwitch.value = false
+    authStore.setMultiAccountSwitch(false)
+  }
+}
 
 async function handleToggleMultiAccountSwitch(nextEnabled: boolean) {
   if (togglingMultiAccount.value || multiAccountSwitch.value === nextEnabled)
     return
+  if (nextEnabled && (totalUserCount.value === null || totalUserCount.value < 2)) {
+    message.warning(t('adminSettingUsers.multiAccountNeedTwoUsers'))
+    return
+  }
   multiAccountSwitchMutationVer += 1
   const prev = multiAccountSwitch.value
   multiAccountSwitch.value = nextEnabled
@@ -45,6 +67,8 @@ async function handleToggleMultiAccountSwitch(nextEnabled: boolean) {
   try {
     const res = await setMultiAccountSwitch(nextEnabled)
     if (res.code === 0) {
+      if (typeof res.data?.totalUserCount === 'number')
+        syncTotalUserCount(res.data.totalUserCount)
       authStore.setMultiAccountSwitch(nextEnabled)
       message.success(t('common.success'))
     }
@@ -300,7 +324,7 @@ async function getList(page: number | null) {
     if (kw)
       req.keyword = kw
 
-    const { code, data } = await usersGetList<Common.ListResponse<User.Info[]> & { adminCount?: number }>(req)
+    const { code, data } = await usersGetList<Common.ListResponse<User.Info[]> & { adminCount?: number; totalCount?: number }>(req)
     if (seq !== userListSeq)
       return
     if (code === 0) {
@@ -314,6 +338,10 @@ async function getList(page: number | null) {
           u => u.role === AdminAuthRole.admin && (u.status === undefined || u.status === 1),
         ).length
       }
+      if (typeof data.totalCount === 'number')
+        syncTotalUserCount(data.totalCount)
+      else if (!kw)
+        syncTotalUserCount(data.count || 0)
     }
   }
   finally {
@@ -329,6 +357,13 @@ async function deletes(ids: number[]) {
       publicVisitMutationVer += 1
       publicVisitUserId.value = null
       authStore.setPublicVisitEnabled(false)
+    }
+    if (typeof res.data?.remainingUserCount === 'number')
+      syncTotalUserCount(res.data.remainingUserCount)
+    if (res.data?.multiAccountSwitch === false) {
+      multiAccountSwitchMutationVer += 1
+      multiAccountSwitch.value = false
+      authStore.setMultiAccountSwitch(false)
     }
     message.success(t('common.deleteSuccess'))
     getList(null)
@@ -356,9 +391,14 @@ onMounted(() => {
   getMultiAccountSwitch().then(({ code, data }) => {
     if (initMultiVer !== multiAccountSwitchMutationVer || togglingMultiAccount.value)
       return
-    if (code === 0 && typeof data?.enabled === 'boolean') {
-      multiAccountSwitch.value = data.enabled
-      authStore.setMultiAccountSwitch(data.enabled)
+    if (code === 0) {
+      if (typeof data?.totalUserCount === 'number' && totalUserCount.value === null)
+        syncTotalUserCount(data.totalUserCount)
+      if (typeof data?.enabled === 'boolean') {
+        const nextEnabled = isSingleAccountOnly.value ? false : data.enabled
+        multiAccountSwitch.value = nextEnabled
+        authStore.setMultiAccountSwitch(nextEnabled)
+      }
     }
   }).catch(() => {})
   getList(1)
@@ -388,16 +428,22 @@ onMounted(() => {
           </NButton>
         </div>
 
-        <div class="sp-users-multi-switch">
-          <span class="sp-users-multi-switch-label">{{ $t('adminSettingUsers.multiAccountSwitch') }}</span>
-          <NSwitch
-            :value="multiAccountSwitch"
-            size="small"
-            :loading="togglingMultiAccount"
-            :aria-label="$t('adminSettingUsers.multiAccountSwitch')"
-            @update:value="handleToggleMultiAccountSwitch"
-          />
-        </div>
+        <NTooltip :disabled="!isSingleAccountOnly" placement="top">
+          <template #trigger>
+            <div class="sp-users-multi-switch" :class="{ 'is-disabled': isSingleAccountOnly }">
+              <span class="sp-users-multi-switch-label">{{ $t('adminSettingUsers.multiAccountSwitch') }}</span>
+              <NSwitch
+                :value="multiAccountSwitch"
+                size="small"
+                :loading="togglingMultiAccount"
+                :disabled="isMultiAccountSwitchDisabled"
+                :aria-label="$t('adminSettingUsers.multiAccountSwitch')"
+                @update:value="handleToggleMultiAccountSwitch"
+              />
+            </div>
+          </template>
+          {{ $t('adminSettingUsers.multiAccountNeedTwoUsers') }}
+        </NTooltip>
       </div>
 
       <NButton type="primary" size="small" @click="handleAdd">
@@ -482,6 +528,16 @@ onMounted(() => {
   color: var(--sp-ink-secondary);
   white-space: nowrap;
   user-select: none;
+  transition: color var(--sp-dur-fast) var(--sp-ease), opacity var(--sp-dur-fast) var(--sp-ease);
+}
+
+.sp-users-multi-switch.is-disabled {
+  cursor: not-allowed;
+}
+
+.sp-users-multi-switch.is-disabled .sp-users-multi-switch-label {
+  color: var(--sp-ink-muted);
+  opacity: 0.65;
 }
 
 .sp-users-list-section {

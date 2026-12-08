@@ -115,7 +115,7 @@ func (s *SystemSettingCache) Set(configName string, configValue interface{}) err
 	return nil
 }
 
-// GetMultiAccountSwitchEnabled 读取全站「多账号切换」开关（默认关闭）。
+// GetMultiAccountSwitchEnabled 读取全站「多账号切换」持久化开关（默认关闭）。
 func GetMultiAccountSwitchEnabled(s *SystemSettingCache) bool {
 	if s == nil {
 		return false
@@ -125,6 +125,18 @@ func GetMultiAccountSwitchEnabled(s *SystemSettingCache) bool {
 		return false
 	}
 	return enabled
+}
+
+// IsMultiAccountSwitchEffective 判断全站「多账号切换」是否生效：开关已开启且全站存在至少 2 个账号。
+func IsMultiAccountSwitchEffective(s *SystemSettingCache, db *gorm.DB) bool {
+	if !GetMultiAccountSwitchEnabled(s) || db == nil {
+		return false
+	}
+	var userCount int64
+	if err := db.Model(&models.User{}).Count(&userCount).Error; err != nil || userCount < 2 {
+		return false
+	}
+	return true
 }
 
 // IsPublicVisitEnabled 判断是否已配置启用状态的公开访问账号（仅返回布尔值，不暴露账号信息）。

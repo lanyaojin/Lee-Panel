@@ -106,7 +106,10 @@ func (a UsersApi) Deletes(c *gin.Context) {
 		return
 	}
 
-	var deletedTokens []string
+	var (
+		deletedTokens      []string
+		remainingUserCount int64
+	)
 	txErr := global.Db.Transaction(func(tx *gorm.DB) error {
 		mitemIconGroup := models.ItemIconGroup{}
 
@@ -155,6 +158,10 @@ func (a UsersApi) Deletes(c *gin.Context) {
 			return ErrUsersApiAtLeastKeepOne
 		}
 
+		if err := tx.Model(&models.User{}).Count(&remainingUserCount).Error; err != nil {
+			return err
+		}
+
 		return nil
 	})
 	if txErr == ErrUsersApiAtLeastKeepOne {
@@ -165,10 +172,25 @@ func (a UsersApi) Deletes(c *gin.Context) {
 		return
 	}
 	for _, tok := range deletedTokens {
-		global.UserToken.Delete(tok)
+		if global.UserToken != nil {
+			global.UserToken.Delete(tok)
+		}
 	}
 
-	apiReturn.Success(c)
+	// 删除账号后若全站仅剩不足 2 个账号，自动持久化关闭「多账号切换」
+	multiAccountSwitch := false
+	if remainingUserCount < 2 {
+		if global.SystemSetting != nil {
+			_ = global.SystemSetting.Set(systemSetting.PANEL_MULTI_ACCOUNT_SWITCH, false)
+		}
+	} else {
+		multiAccountSwitch = systemSetting.GetMultiAccountSwitchEnabled(global.SystemSetting)
+	}
+
+	apiReturn.SuccessData(c, gin.H{
+		"remainingUserCount": remainingUserCount,
+		"multiAccountSwitch": multiAccountSwitch,
+	})
 }
 
 func (a UsersApi) Update(c *gin.Context) {
@@ -331,10 +353,17 @@ func (a UsersApi) GetList(c *gin.Context) {
 		return
 	}
 
+	var totalUserCount int64
+	if err := global.Db.Model(&models.User{}).Count(&totalUserCount).Error; err != nil {
+		apiReturn.ErrorDatabase(c, err.Error())
+		return
+	}
+
 	apiReturn.SuccessData(c, gin.H{
 		"list":       list,
 		"count":      count,
 		"adminCount": adminCount,
+		"totalCount": totalUserCount,
 	})
 }
 
@@ -381,9 +410,14 @@ func (a UsersApi) GetPublicVisitUser(c *gin.Context) {
 }
 
 func (a UsersApi) GetMultiAccountSwitch(c *gin.Context) {
-	enabled := systemSetting.GetMultiAccountSwitchEnabled(global.SystemSetting)
+	var totalUserCount int64
+	if global.Db != nil {
+		_ = global.Db.Model(&models.User{}).Count(&totalUserCount).Error
+	}
+	enabled := totalUserCount >= 2 && systemSetting.GetMultiAccountSwitchEnabled(global.SystemSetting)
 	apiReturn.SuccessData(c, gin.H{
-		"enabled": enabled,
+		"enabled":        enabled,
+		"totalUserCount": totalUserCount,
 	})
 }
 
@@ -406,11 +440,25 @@ func (a UsersApi) SetMultiAccountSwitch(c *gin.Context) {
 		apiReturn.Error(c, "set fail")
 		return
 	}
+
+	var totalUserCount int64
+	if global.Db != nil {
+		if err := global.Db.Model(&models.User{}).Count(&totalUserCount).Error; err != nil {
+			apiReturn.ErrorDatabase(c, err.Error())
+			return
+		}
+	}
+	if *req.Enabled && totalUserCount < 2 {
+		apiReturn.Error(c, "At least 2 accounts are required to enable multi-account switch")
+		return
+	}
+
 	if err := global.SystemSetting.Set(systemSetting.PANEL_MULTI_ACCOUNT_SWITCH, *req.Enabled); err != nil {
 		apiReturn.Error(c, "set fail")
 		return
 	}
 	apiReturn.SuccessData(c, gin.H{
-		"enabled": *req.Enabled,
+		"enabled":        *req.Enabled,
+		"totalUserCount": totalUserCount,
 	})
 }

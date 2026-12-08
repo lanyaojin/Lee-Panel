@@ -66,7 +66,7 @@ func (a *UserApi) GetInfo(c *gin.Context) {
 func (a *UserApi) GetAuthInfo(c *gin.Context) {
 	userInfo, _ := base.GetCurrentUserInfo(c)
 	visitMode := base.GetCurrentVisitMode(c)
-	multiAccountSwitch := systemSetting.GetMultiAccountSwitchEnabled(global.SystemSetting)
+	multiAccountSwitch := systemSetting.IsMultiAccountSwitchEffective(global.SystemSetting, global.Db)
 	publicVisitEnabled := systemSetting.IsPublicVisitEnabled(global.SystemSetting, global.Db)
 	user := models.User{}
 	if visitMode == base.VISIT_MODE_PUBLIC {

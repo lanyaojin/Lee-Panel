@@ -221,4 +221,13 @@ func TestGetAuthInfoExposesMultiAccountAndPublicFlags(t *testing.T) {
 	if modePub != base.VISIT_MODE_PUBLIC || userPub.Username != "" || userPub.ID != 0 || userPub.Role != 0 || !multiPub || !pubPub {
 		t.Fatalf("unexpected public authInfo: mode=%d user=%+v multi=%v pub=%v", modePub, userPub, multiPub, pubPub)
 	}
+
+	// 仅剩 1 个账号时：即使持久化值为 true，getAuthInfo 也必须返回 multiAccountSwitch=false
+	if err := db.Unscoped().Delete(&disabledPublic).Error; err != nil {
+		t.Fatalf("delete second user: %v", err)
+	}
+	_, _, multiSingle, _ := callAuthInfo(base.VISIT_MODE_LOGIN)
+	if multiSingle {
+		t.Fatalf("expected multiAccountSwitch=false when only 1 account remains")
+	}
 }

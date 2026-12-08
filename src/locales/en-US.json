@@ -10,6 +10,7 @@
       "roleRequired": "Please select a role",
       "usernameRequired": "Enter username with at least 4 characters"
     },
+    "multiAccountNeedTwoUsers": "At least 2 accounts are required to enable multi-account switch",
     "multiAccountSwitch": "Multi-account switch",
     "multiAccountSwitchDesc": "When enabled, multiple accounts can stay signed in on the same browser and switch quickly from the home toolbar, with isolated data per account.",
     "passwordPlaceholder": "Enter password",
@@ -43,6 +44,7 @@
     "duplicateUrl": "Duplicate URL found: [{url}], please change it",
     "keepOneAdmin": "At least one administrator must be retained",
     "loginTooManyAttempts": "Too many failed login attempts, please try again in 15 minutes",
+    "multiAccountNeedTwoUsers": "At least 2 accounts are required to enable multi-account switch",
     "passwordTooManyAttempts": "Too many failed password attempts, please try again in 15 minutes"
   },
   "appLauncher": {

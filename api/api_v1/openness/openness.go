@@ -210,7 +210,7 @@ func (a *Openness) LoginConfig(c *gin.Context) {
 		"loginCaptcha":       cfg.LoginCaptcha,
 		"register":           cfg.Register,
 		"publicVisitEnabled": isPublicVisitEnabled(),
-		"multiAccountSwitch": systemSetting.GetMultiAccountSwitchEnabled(global.SystemSetting),
+		"multiAccountSwitch": systemSetting.IsMultiAccountSwitchEffective(global.SystemSetting, global.Db),
 		"loginAppearance":    loadLoginAppearance(),
 	})
 }

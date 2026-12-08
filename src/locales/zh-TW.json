@@ -10,6 +10,7 @@
       "roleRequired": "請選擇角色",
       "usernameRequired": "請輸入帳號，至少 4 個字元"
     },
+    "multiAccountNeedTwoUsers": "至少需要 2 個帳號才可開啟多帳號切換",
     "multiAccountSwitch": "多帳號切換",
     "multiAccountSwitchDesc": "開啟多帳號切換後，同一瀏覽器可保持多個帳號登入並在首頁頂欄快速切換，各帳號資料相互獨立。",
     "passwordPlaceholder": "請輸入密碼",
@@ -43,6 +44,7 @@
     "duplicateUrl": "已有重複連結：[{url}]，請修改",
     "keepOneAdmin": "請至少保留一位管理員",
     "loginTooManyAttempts": "登入失敗次數過多，請 15 分鐘後再試",
+    "multiAccountNeedTwoUsers": "至少需要 2 個帳號才可開啟多帳號切換",
     "passwordTooManyAttempts": "密碼驗證失敗次數過多，請 15 分鐘後再試"
   },
   "appLauncher": {
