@@ -6,6 +6,7 @@ import { computed, defineAsyncComponent, h, nextTick, onMounted, onUnmounted, re
 import AppIcon from './components/AppIcon/index.vue'
 import { Clock, SearchBox } from '@/components/deskModule'
 import { SvgIcon } from '@/components/common'
+import AiChat from '@/components/apps/AiChat/index.vue'
 import { deletes, edit, getListWithGroups, saveSortBatch } from '@/api/panel/itemIcon'
 import { edit as editGroupApi, saveSort as saveGroupSortApi } from '@/api/panel/itemIconGroup'
 import { copyToClipboard, getAccountAvatarInitial, getAccountDisplayName, isImeComposing, isSafeNavigationUrl, logoutAccountSession, resetMobileViewportScale, sanitizeFooterHtml, setTitle, switchToSavedAccount, toSafeCssUrl, updateLocalUserInfo } from '@/utils/cmn'
@@ -182,6 +183,7 @@ function saveSkeletonLayoutHint(groupType: 'website' | 'webpage', groupList: Ite
 }
 
 const settingModalShow = ref(false)
+const chatShow = ref(false)
 const appStarterMounted = ref(false)
 const websiteTabRef = ref<HTMLButtonElement | null>(null)
 const webpageTabRef = ref<HTMLButtonElement | null>(null)
@@ -3208,6 +3210,29 @@ onUnmounted(() => {
                   <SvgIcon icon="lucide:circle-user" class="text-[17px]" />
                 </button>
 
+                <!-- 天翼 AI 对话入口：首页顶栏直达，与关于页共用 AiChat 弹窗；仅登录后显示，管理员权限由后端 /system/ai/chat 校验 -->
+                <button
+                  v-if="isLoggedIn"
+                  type="button"
+                  class="sp-tool-btn"
+                  :title="$t('apps.about.aiChatStart')"
+                  :aria-label="$t('apps.about.aiChatStart')"
+                  @click="chatShow = true"
+                >
+                  <svg
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.85"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    class="w-[17px] h-[17px] shrink-0"
+                    aria-hidden="true"
+                  >
+                    <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+                  </svg>
+                </button>
+
                 <button
                   type="button"
                   class="sp-tool-btn sp-collapse-all-btn"
@@ -4119,6 +4144,9 @@ onUnmounted(() => {
 
     <!-- 系统应用设置中心（桌面端 & 移动端通用，按需异步加载） -->
     <AppStarter v-if="appStarterMounted" v-model:visible="settingModalShow" />
+
+    <!-- 天翼 AI 对话弹窗（首页顶栏入口，与关于页共用） -->
+    <AiChat v-model:show="chatShow" />
 
     <!-- 回到顶部 -->
     <NBackTop

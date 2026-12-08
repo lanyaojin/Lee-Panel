@@ -1,9 +1,10 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref } from 'vue'
-import { NButton, NInput, NModal, useMessage } from 'naive-ui'
+import { NButton, NModal, useMessage } from 'naive-ui'
 import { useI18n } from 'vue-i18n'
-import type { AIChatMessage, AIStatus, UpdateCheckResult } from '@/api/system/about'
-import { applyUpdate, chatAI, checkUpdate, get as getAboutInfo, getAIStatus } from '@/api/system/about'
+import type { AIStatus, UpdateCheckResult } from '@/api/system/about'
+import { applyUpdate, checkUpdate, get as getAboutInfo, getAIStatus } from '@/api/system/about'
+import AiChat from '@/components/apps/AiChat/index.vue'
 import { useAuthStore } from '@/store'
 import srcGithub from '@/assets/about_image/github.png'
 import srcOpenWrt from '@/assets/about_image/openwrt.svg'
@@ -21,7 +22,7 @@ const { t } = useI18n()
 const ms = useMessage()
 const authStore = useAuthStore()
 
-const versionName = ref('2.44')
+const versionName = ref('2.45')
 const runtimeEnv = ref('')
 const osRelease = ref('')
 const archLabel = ref('')
@@ -34,43 +35,9 @@ const updating = ref(false)
 const updateStage = ref<'idle' | 'downloading' | 'restarting'>('idle')
 const aiStatus = ref<AIStatus | null>(null)
 
-// 面板内 AI 对话：历史只放当前会话内存，不存数据库、不存 localStorage
+// 面板内 AI 对话入口：弹窗为共享组件 AiChat，历史只放当前会话内存，不存数据库、不存 localStorage
+// 按钮不再按 isAdmin 条件渲染：后端 /system/ai/chat 本就仅管理员可调，非管理员发送时由后端返回无权限
 const chatShow = ref(false)
-const chatInput = ref('')
-const chatMsgs = ref<AIChatMessage[]>([])
-const chatSending = ref(false)
-
-async function handleSendChat() {
-  const text = chatInput.value.trim()
-  if (!text || chatSending.value)
-    return
-  chatInput.value = ''
-  chatMsgs.value.push({ role: 'user', content: text })
-  if (chatMsgs.value.length > 40)
-    chatMsgs.value.splice(0, chatMsgs.value.length - 40)
-  chatSending.value = true
-  try {
-    const history = chatMsgs.value.slice(-20).map(m => ({ role: m.role, content: m.content }))
-    const res: any = await chatAI(history)
-    const content = res?.data?.choices?.[0]?.message?.content
-    if (res?.code === 0 && typeof content === 'string' && content.trim())
-      chatMsgs.value.push({ role: 'assistant', content })
-    else if (res?.code === 0)
-      ms.error(t('apps.about.aiChatEmpty'))
-    else
-      ms.error(res?.msg || t('apps.about.aiChatFailed'))
-  }
-  catch (err: any) {
-    ms.error(err?.message || t('apps.about.aiChatFailed'))
-  }
-  finally {
-    chatSending.value = false
-  }
-}
-
-function handleClearChat() {
-  chatMsgs.value = []
-}
 
 let pollTimer: ReturnType<typeof setTimeout> | null = null
 
@@ -419,7 +386,6 @@ onUnmounted(() => {
         {{ aiStatus.model }} · {{ aiStatus.configured ? $t('apps.about.aiConfigured') : $t('apps.about.aiNotConfigured') }}
       </span>
       <button
-        v-if="isAdmin"
         type="button"
         class="sp-ai-btn is-primary"
         @click="chatShow = true"
@@ -524,75 +490,7 @@ onUnmounted(() => {
       </template>
     </NModal>
 
-    <NModal
-      v-model:show="chatShow"
-      preset="card"
-      transform-origin="center"
-      size="small"
-      class="sp-modal-card sp-chat-modal"
-      :title="$t('apps.about.aiChatTitle')"
-      style="width: 520px; max-width: calc(100vw - 32px);"
-    >
-      <div class="sp-chat-body">
-        <div class="sp-chat-list">
-          <div v-if="chatMsgs.length === 0" class="sp-chat-empty">
-            {{ $t('apps.about.aiChatEmptyHint') }}
-          </div>
-          <div
-            v-for="(msg, idx) in chatMsgs"
-            :key="idx"
-            class="sp-chat-msg"
-            :class="msg.role === 'user' ? 'is-user' : 'is-ai'"
-          >
-            <div class="sp-chat-role">
-              {{ msg.role === 'user' ? $t('apps.about.aiChatYou') : $t('apps.about.aiChatAssistant') }}
-            </div>
-            <div class="sp-chat-text">
-              {{ msg.content }}
-            </div>
-          </div>
-          <div v-if="chatSending" class="sp-chat-msg is-ai">
-            <div class="sp-chat-role">
-              {{ $t('apps.about.aiChatAssistant') }}
-            </div>
-            <div class="sp-chat-text">
-              {{ $t('apps.about.aiChatThinking') }}
-            </div>
-          </div>
-        </div>
-        <div class="sp-chat-input-row">
-          <NInput
-            v-model:value="chatInput"
-            type="textarea"
-            :autosize="{ minRows: 2, maxRows: 5 }"
-            :placeholder="$t('apps.about.aiChatPlaceholder')"
-            :disabled="chatSending"
-            @keydown.enter.exact.prevent="handleSendChat"
-          />
-        </div>
-      </div>
-      <template #footer>
-        <div class="sp-chat-actions">
-          <NButton
-            size="small"
-            secondary
-            :disabled="chatSending || chatMsgs.length === 0"
-            @click="handleClearChat"
-          >
-            {{ $t('apps.about.aiChatClear') }}
-          </NButton>
-          <NButton
-            size="small"
-            type="primary"
-            :loading="chatSending"
-            :disabled="chatSending || !chatInput.trim()"
-            @click="handleSendChat"
-          >
-            {{ $t('apps.about.aiChatSend') }}
-          </NButton>
-        </div>
-      </template>
-    </NModal>
+    <AiChat v-model:show="chatShow" />
   </div>
 </template>
 
