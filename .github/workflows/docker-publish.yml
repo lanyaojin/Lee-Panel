@@ -1,17 +1,15 @@
 name: Build & Publish Docker Image
 
+# Lee-Panel: auto-publish on push is DISABLED on purpose (M5).
+# Pushing to main must not silently publish ghcr.io/lanyaojin/lee-panel.
+# Publish only by manual workflow_dispatch after confirming the image name/tag.
 on:
-  push:
-    branches:
-      - main
-    tags:
-      - "v*"
   workflow_dispatch: {}
 
 env:
   REGISTRY: ghcr.io
-  # IMAGE_NAME will become: ghcr.io/<owner>/<repo>
-  IMAGE_NAME: ${{ github.repository }}
+  # Fixed Lee-Panel image name (repo is still lanyaojin/Lee-Panel, image is lee-panel).
+  IMAGE_NAME: lanyaojin/lee-panel
 
 jobs:
   build-and-push:

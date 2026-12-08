@@ -110,12 +110,12 @@ export async function verifyPanelInstance(origin: string): Promise<{ appName: st
   // 兼容新版（带 appName）与历史版本（含 versionName 与 runtimeEnv）
   const looksValid = Boolean(
     data
-    && (data.appName === 'AnGe-Panel' || (typeof data.versionName === 'string' && data.versionName.trim().length > 0)),
+    && (data.appName === 'Lee-Panel' || (typeof data.versionName === 'string' && data.versionName.trim().length > 0)),
   )
   if (!looksValid)
-    throw new PanelApiError('business', 'Target host is not a valid AnGe-Panel instance')
+    throw new PanelApiError('business', 'Target host is not a valid Lee-Panel instance')
   return {
-    appName: data.appName || 'AnGe-Panel',
+    appName: data.appName || 'Lee-Panel',
     versionName: data.versionName || '',
   }
 }

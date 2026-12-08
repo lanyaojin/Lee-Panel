@@ -1,6 +1,6 @@
 import type { ExtensionUpdateInfo } from './types'
 
-export const EXTENSION_REPO = 'liandu2024/AnGe-Panel'
+export const EXTENSION_REPO = 'lanyaojin/Lee-Panel'
 export const GITHUB_EXTENSION_RELEASES_API = `https://api.github.com/repos/${EXTENSION_REPO}/releases?per_page=100`
 export const GITHUB_EXTENSION_RELEASES_PAGE = `https://github.com/${EXTENSION_REPO}/releases`
 
@@ -101,7 +101,7 @@ export function isDedicatedExtensionTag(tagName: string): boolean {
 
 export function isExtensionZipAssetName(name: string): boolean {
   const lower = (name || '').trim().toLowerCase()
-  return lower.startsWith('ange-panel-extension') && lower.endsWith('.zip')
+  return lower.startsWith('lee-panel-extension') && lower.endsWith('.zip')
 }
 
 /**
@@ -121,13 +121,13 @@ export function extractExplicitExtensionVersion(tagName: string, assetName: stri
 
   const asset = (assetName || '').trim()
   const lowerAsset = asset.toLowerCase()
-  if (lowerAsset.startsWith('ange-panel-extension-v') && lowerAsset.endsWith('.zip')) {
-    const candidate = normalizeVersion(asset.slice('ange-panel-extension-v'.length, -'.zip'.length))
+  if (lowerAsset.startsWith('lee-panel-extension-v') && lowerAsset.endsWith('.zip')) {
+    const candidate = normalizeVersion(asset.slice('lee-panel-extension-v'.length, -'.zip'.length))
     if (candidate && /^\d+(\.\d+)*$/.test(candidate))
       return candidate
   }
-  if (lowerAsset.startsWith('ange-panel-extension_') && lowerAsset.endsWith('.zip')) {
-    const candidate = normalizeVersion(asset.slice('ange-panel-extension_'.length, -'.zip'.length))
+  if (lowerAsset.startsWith('lee-panel-extension_') && lowerAsset.endsWith('.zip')) {
+    const candidate = normalizeVersion(asset.slice('lee-panel-extension_'.length, -'.zip'.length))
     if (candidate && /^\d+(\.\d+)*$/.test(candidate))
       return candidate
   }
@@ -175,7 +175,7 @@ export function pickLatestExtensionRelease(
         continue
       if (!isTrustedExtensionDownloadUrl(asset.browser_download_url))
         continue
-      if (asset.name.trim().toLowerCase() === 'ange-panel-extension.zip') {
+      if (asset.name.trim().toLowerCase() === 'lee-panel-extension.zip') {
         chosen = asset
         break
       }
@@ -269,7 +269,7 @@ export function parsePanelExtensionRelease(
     latestVersion,
     hasUpdate: Boolean(normCurrent) && compareVersions(latestVersion, normCurrent) > 0,
     tagName,
-    assetName: assetName || 'ange-panel-extension.zip',
+    assetName: assetName || 'lee-panel-extension.zip',
     downloadUrl,
     releaseUrl,
     checkedAt,

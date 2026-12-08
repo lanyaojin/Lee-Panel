@@ -160,7 +160,7 @@ export interface SyncFoldersPayload {
   }>
 }
 
-export const BRIDGE_CHANNEL = 'ange-panel-extension-bridge'
+export const BRIDGE_CHANNEL = 'lee-panel-extension-bridge'
 export const BRIDGE_VERSION = 1
 
 export type RuntimeRequest =

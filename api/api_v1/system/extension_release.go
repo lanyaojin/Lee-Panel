@@ -19,7 +19,7 @@ import (
 
 const (
 	defaultExtensionReleasesAPIURL = "https://api.github.com/repos/" + defaultUpdateRepo + "/releases?per_page=50"
-	defaultExtensionDownloadURL    = "https://github.com/" + defaultUpdateRepo + "/releases/latest/download/ange-panel-extension.zip"
+	defaultExtensionDownloadURL    = "https://github.com/" + defaultUpdateRepo + "/releases/latest/download/lee-panel-extension.zip"
 	defaultExtensionReleasesPage   = "https://github.com/" + defaultUpdateRepo + "/releases"
 	extensionReleaseCacheTTL       = 3 * time.Minute
 	maxExtensionReleasesJSONBytes  = 2 * 1024 * 1024
@@ -49,7 +49,7 @@ var (
 
 func fallbackExtensionReleaseInfo() ExtensionReleaseInfo {
 	return ExtensionReleaseInfo{
-		AssetName:   "ange-panel-extension.zip",
+		AssetName:   "lee-panel-extension.zip",
 		DownloadUrl: defaultExtensionDownloadURL,
 		ReleaseUrl:  defaultExtensionReleasesPage,
 		Source:      "fallback",
@@ -67,7 +67,7 @@ func isTrustedGitHubExtensionURL(raw string) bool {
 
 func isExtensionZipAssetName(name string) bool {
 	lower := strings.ToLower(strings.TrimSpace(name))
-	return strings.HasPrefix(lower, "ange-panel-extension") && strings.HasSuffix(lower, ".zip")
+	return strings.HasPrefix(lower, "lee-panel-extension") && strings.HasSuffix(lower, ".zip")
 }
 
 func extractExtensionVersionLabel(tagName, assetName string) string {
@@ -79,11 +79,11 @@ func extractExtensionVersionLabel(tagName, assetName string) string {
 		}
 	}
 	lowerAsset := strings.ToLower(strings.TrimSpace(assetName))
-	if strings.HasPrefix(lowerAsset, "ange-panel-extension-v") && strings.HasSuffix(lowerAsset, ".zip") {
-		return strings.TrimSuffix(assetName[len("ange-panel-extension-v"):], ".zip")
+	if strings.HasPrefix(lowerAsset, "lee-panel-extension-v") && strings.HasSuffix(lowerAsset, ".zip") {
+		return strings.TrimSuffix(assetName[len("lee-panel-extension-v"):], ".zip")
 	}
-	if strings.HasPrefix(lowerAsset, "ange-panel-extension_") && strings.HasSuffix(lowerAsset, ".zip") {
-		return strings.TrimSuffix(assetName[len("ange-panel-extension_"):], ".zip")
+	if strings.HasPrefix(lowerAsset, "lee-panel-extension_") && strings.HasSuffix(lowerAsset, ".zip") {
+		return strings.TrimSuffix(assetName[len("lee-panel-extension_"):], ".zip")
 	}
 	return normalizeVersionString(tag)
 }
@@ -135,8 +135,8 @@ func pickLatestExtensionRelease(releases []githubReleasePayload) (ExtensionRelea
 			if !isTrustedGitHubExtensionURL(asset.BrowserDownloadURL) {
 				continue
 			}
-			// 优先选择标准固定文件名 ange-panel-extension.zip
-			if strings.EqualFold(strings.TrimSpace(asset.Name), "ange-panel-extension.zip") {
+			// 优先选择标准固定文件名 lee-panel-extension.zip
+			if strings.EqualFold(strings.TrimSpace(asset.Name), "lee-panel-extension.zip") {
 				chosen = asset
 				break
 			}
@@ -212,7 +212,7 @@ func resolveLatestExtensionRelease(ctx context.Context, client *http.Client, rel
 		return fallbackExtensionReleaseInfo(), err
 	}
 	req.Header.Set("Accept", "application/vnd.github+json")
-	req.Header.Set("User-Agent", "AnGe-Panel-Extension-Resolver")
+	req.Header.Set("User-Agent", "Lee-Panel-Extension-Resolver")
 
 	resp, err := client.Do(req)
 	if err != nil {
@@ -253,7 +253,7 @@ func (a About) GetExtensionRelease(c *gin.Context) {
 	}
 	extensionReleaseCacheMu.RUnlock()
 
-	apiURL := strings.TrimSpace(os.Getenv("ANGE_EXTENSION_RELEASES_URL"))
+	apiURL := strings.TrimSpace(os.Getenv("LEE_EXTENSION_RELEASES_URL"))
 	if apiURL == "" {
 		apiURL = defaultExtensionReleasesAPIURL
 	}

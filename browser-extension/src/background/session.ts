@@ -42,7 +42,7 @@ function normalizeLangFromPanel(raw?: string): LangSetting | undefined {
 }
 
 /**
- * 始终与当前连接的 AnGe-Panel 站点完全同步主题、语言与全局圆角设定。
+ * 始终与当前连接的 Lee-Panel 站点完全同步主题、语言与全局圆角设定。
  */
 export async function syncPanelSettingsToPreferences(
   panelTheme?: string,
@@ -79,7 +79,7 @@ export async function syncPanelSettingsToPreferences(
 }
 
 /**
- * 主动探查当前浏览器中匹配已连接 origin 的 AnGe-Panel 标签页，拉取最新主题、语言与圆角设定。
+ * 主动探查当前浏览器中匹配已连接 origin 的 Lee-Panel 标签页，拉取最新主题、语言与圆角设定。
  */
 export async function syncPanelSettingsFromOpenTab(origin: string): Promise<void> {
   const normalized = (origin || '').trim().replace(/\/+$/, '')
@@ -98,7 +98,7 @@ export async function syncPanelSettingsFromOpenTab(origin: string): Promise<void
         continue
       }
       try {
-        const resp = (await chrome.tabs.sendMessage(tab.id, { type: 'ANGE_SW_PROBE' })) as
+        const resp = (await chrome.tabs.sendMessage(tab.id, { type: 'LEE_SW_PROBE' })) as
           | {
             found?: boolean
             theme?: string
@@ -266,7 +266,7 @@ export async function probeOpenTabsForPanel(): Promise<PanelSession | null> {
         let s = 0
         if (lastOrigin && tab.url?.startsWith(lastOrigin))
           s += 10
-        if ((tab.title || '').toLowerCase().includes('ange-panel'))
+        if ((tab.title || '').toLowerCase().includes('lee-panel'))
           s += 5
         if (tab.active)
           s += 1
@@ -279,7 +279,7 @@ export async function probeOpenTabsForPanel(): Promise<PanelSession | null> {
     if (typeof tab.id !== 'number')
       continue
     try {
-      const resp = (await chrome.tabs.sendMessage(tab.id, { type: 'ANGE_SW_PROBE' })) as
+      const resp = (await chrome.tabs.sendMessage(tab.id, { type: 'LEE_SW_PROBE' })) as
         | {
           found?: boolean
           origin?: string
@@ -306,7 +306,7 @@ export async function probeOpenTabsForPanel(): Promise<PanelSession | null> {
         if (paired.connected && paired.session) {
           try {
             await chrome.tabs.sendMessage(tab.id, {
-              type: 'ANGE_SW_PAIRED_ACK',
+              type: 'LEE_SW_PAIRED_ACK',
               isNewConnection: paired.isNewConnection,
               switched: paired.switched,
             })
@@ -327,7 +327,7 @@ export async function probeOpenTabsForPanel(): Promise<PanelSession | null> {
 }
 
 /**
- * 扫描当前浏览器所有已打开并登录的 AnGe-Panel 标签页，用于设置页一键切换或重新连接站点。
+ * 扫描当前浏览器所有已打开并登录的 Lee-Panel 标签页，用于设置页一键切换或重新连接站点。
  */
 export async function listOpenPanelTabs(): Promise<DetectedPanelTab[]> {
   let tabs: chrome.tabs.Tab[] = []
@@ -345,7 +345,7 @@ export async function listOpenPanelTabs(): Promise<DetectedPanelTab[]> {
     if (typeof tab.id !== 'number' || !isSupportedPageUrl(tab.url))
       continue
     try {
-      const resp = (await chrome.tabs.sendMessage(tab.id, { type: 'ANGE_SW_PROBE' })) as
+      const resp = (await chrome.tabs.sendMessage(tab.id, { type: 'LEE_SW_PROBE' })) as
         | {
           found?: boolean
           origin?: string
@@ -386,7 +386,7 @@ export async function listOpenPanelTabs(): Promise<DetectedPanelTab[]> {
 }
 
 /**
- * 在设置页通过面板地址 + 账号密码手动重新配置并连接 AnGe-Panel 站点。
+ * 在设置页通过面板地址 + 账号密码手动重新配置并连接 Lee-Panel 站点。
  */
 export async function connectManualPanel(params: {
   origin: string
@@ -448,7 +448,7 @@ export async function notifyPanelTabsDataUpdated(
       try {
         if (new URL(tab.url).origin === normalized) {
           await chrome.tabs.sendMessage(tab.id, {
-            type: 'ANGE_SW_DATA_UPDATED',
+            type: 'LEE_SW_DATA_UPDATED',
             ...detail,
           })
         }

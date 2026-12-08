@@ -2348,7 +2348,7 @@ function startEditBrandTitle() {
     return
   window.getSelection()?.removeAllRanges()
   isEditingBrandTitle.value = true
-  editingBrandTitle.value = panelState.panelConfig.logoText || 'AnGe-Panel'
+  editingBrandTitle.value = panelState.panelConfig.logoText || 'Lee-Panel'
   brandTitleError.value = ''
   suppressBrandBlurCommit = false
   nextTick(() => {
@@ -2377,7 +2377,7 @@ async function commitEditBrandTitle(fromBlur = false) {
   }
 
   const trimmed = editingBrandTitle.value.trim()
-  const originalTitle = (panelState.panelConfig.logoText || 'AnGe-Panel').trim()
+  const originalTitle = (panelState.panelConfig.logoText || 'Lee-Panel').trim()
 
   if (!trimmed) {
     if (fromBlur) {
@@ -2925,11 +2925,11 @@ onUnmounted(() => {
                 @mousedown="handleBrandTitleMouseDown"
                 @dblclick.stop.prevent="startEditBrandTitle"
               >
-                {{ panelState.panelConfig.logoText || 'AnGe-Panel' }}
+                {{ panelState.panelConfig.logoText || 'Lee-Panel' }}
               </h1>
             </template>
             <h1 v-else class="sr-only">
-              {{ panelState.panelConfig.logoText || 'AnGe-Panel' }}
+              {{ panelState.panelConfig.logoText || 'Lee-Panel' }}
             </h1>
             <span
               v-if="showTopTitle && showTopClock"
@@ -2948,7 +2948,7 @@ onUnmounted(() => {
           </div>
         </header>
         <h1 v-else class="sr-only">
-          {{ panelState.panelConfig.logoText || 'AnGe-Panel' }}
+          {{ panelState.panelConfig.logoText || 'Lee-Panel' }}
         </h1>
 
         <!-- 内容区 -->

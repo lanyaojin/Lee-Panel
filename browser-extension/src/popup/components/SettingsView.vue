@@ -314,7 +314,7 @@ onMounted(() => {
         </div>
       </section>
 
-      <!-- 2. 自动检测已打开的 AnGe-Panel 站点 -->
+      <!-- 2. 自动检测已打开的 Lee-Panel 站点 -->
       <section class="settings-section">
         <div class="section-head">
           <span class="field-label">{{ t('detectedPanelsTitle') }}</span>
@@ -349,7 +349,7 @@ onMounted(() => {
         </div>
       </section>
 
-      <!-- 3. 手动配置 / 切换 AnGe-Panel 站点 -->
+      <!-- 3. 手动配置 / 切换 Lee-Panel 站点 -->
       <form id="settings-manual-form" class="settings-section manual-form" @submit.prevent="handleManualConnect">
         <div class="field-group">
           <label class="field-label" for="settings-panel-url">{{ t('manualPanelUrlLabel') }}</label>

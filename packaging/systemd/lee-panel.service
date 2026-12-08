@@ -1,14 +1,14 @@
 [Unit]
-Description=AnGe-Panel
+Description=Lee-Panel
 After=network-online.target
 Wants=network-online.target
 
 [Service]
 Type=simple
-User=ange-panel
-Group=ange-panel
-WorkingDirectory=/opt/ange-panel
-ExecStart=/opt/ange-panel/ange-panel
+User=lee-panel
+Group=lee-panel
+WorkingDirectory=/opt/lee-panel
+ExecStart=/opt/lee-panel/lee-panel
 Restart=always
 RestartSec=2
 LimitNOFILE=1048576

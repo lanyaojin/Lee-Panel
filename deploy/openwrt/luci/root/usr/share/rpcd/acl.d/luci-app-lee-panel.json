@@ -1,0 +1,14 @@
+{
+	"luci-app-lee-panel": {
+		"description": "Grant UCI and procd service status access for Lee-Panel",
+		"read": {
+			"ubus": {
+				"service": [ "list" ]
+			},
+			"uci": [ "lee-panel" ]
+		},
+		"write": {
+			"uci": [ "lee-panel" ]
+		}
+	}
+}

@@ -2,12 +2,10 @@
 import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { NButton, NModal, useMessage } from 'naive-ui'
 import { useI18n } from 'vue-i18n'
-import type { UpdateCheckResult } from '@/api/system/about'
-import { applyUpdate, checkUpdate, get as getAboutInfo } from '@/api/system/about'
+import type { AIStatus, UpdateCheckResult } from '@/api/system/about'
+import { applyUpdate, checkUpdate, get as getAboutInfo, getAIStatus } from '@/api/system/about'
 import { useAuthStore } from '@/store'
 import srcGithub from '@/assets/about_image/github.png'
-import srcTelegram from '@/assets/about_image/telegram.svg'
-import srcMarket from '@/assets/about_image/market.svg'
 import srcOpenWrt from '@/assets/about_image/openwrt.svg'
 import srcLinux from '@/assets/about_image/linux-color.svg'
 import srcLinuxLight from '@/assets/about_image/linux-color-light.svg'
@@ -34,6 +32,7 @@ const updateModalShow = ref(false)
 const updateInfo = ref<UpdateCheckResult | null>(null)
 const updating = ref(false)
 const updateStage = ref<'idle' | 'downloading' | 'restarting'>('idle')
+const aiStatus = ref<AIStatus | null>(null)
 
 let pollTimer: ReturnType<typeof setTimeout> | null = null
 
@@ -246,7 +245,7 @@ function handleCancelUpdate() {
 }
 
 function handleOpenReleasePage() {
-  const url = updateInfo.value?.releaseUrl || 'https://github.com/liandu2024/AnGe-Panel/releases'
+  const url = updateInfo.value?.releaseUrl || 'https://github.com/lanyaojin/Lee-Panel/releases'
   window.open(url, '_blank', 'noopener,noreferrer')
 }
 
@@ -268,6 +267,15 @@ onMounted(async () => {
   catch {
     // 静默兜底：保留静态版本号与平台卡片展示
   }
+  // 天翼 AI 状态仅管理员可见；非管理员或未配置时静默隐藏
+  try {
+    const aiRes = await getAIStatus()
+    if (aiRes.code === 0 && aiRes.data)
+      aiStatus.value = aiRes.data
+  }
+  catch {
+    aiStatus.value = null
+  }
 })
 
 onUnmounted(() => {
@@ -279,7 +287,7 @@ onUnmounted(() => {
   <div class="sp-about-wrap">
     <div class="sp-about-hero">
       <div class="sp-about-logo-frame">
-        <svg viewBox="0 0 512 512" width="68" height="68" fill="none" role="img" aria-label="AnGe-Panel" class="sp-about-logo-img">
+        <svg viewBox="0 0 512 512" width="68" height="68" fill="none" role="img" aria-label="Lee-Panel" class="sp-about-logo-img">
           <defs>
             <linearGradient id="ange-about-teal" x1="256.35" y1="60" x2="463.55" y2="452" gradientUnits="userSpaceOnUse">
               <stop offset="0%" stop-color="#14B8A6" />
@@ -292,14 +300,14 @@ onUnmounted(() => {
         </svg>
       </div>
       <h2 class="sp-about-name">
-        AnGe-Panel
+        Lee-Panel
       </h2>
       <p class="sp-about-slogan">
         {{ $t('apps.about.slogan') }}
       </p>
       <div class="flex items-center gap-2 mt-1.5">
         <a
-          href="https://github.com/liandu2024/AnGe-Panel/releases"
+          href="https://github.com/lanyaojin/Lee-Panel/releases"
           target="_blank"
           rel="noopener noreferrer"
           class="sp-version-pill font-mono-tabular"
@@ -354,45 +362,24 @@ onUnmounted(() => {
     <div class="sp-about-divider" />
 
     <div class="sp-about-links">
-      <a href="https://github.com/liandu2024/AnGe-Panel" target="_blank" rel="noopener noreferrer" class="sp-community-chip">
+      <a href="https://github.com/lanyaojin/Lee-Panel" target="_blank" rel="noopener noreferrer" class="sp-community-chip">
         <img class="w-4 h-4 object-contain" :src="srcGithub" alt="GitHub">
         <span>GitHub</span>
-      </a>
-      <a href="https://t.me/angeworld2024" target="_blank" rel="noopener noreferrer" class="sp-community-chip">
-        <img class="w-4 h-4 object-contain" :src="srcTelegram" alt="Telegram">
-        <span>{{ $t('apps.about.tgGroup') }}</span>
-      </a>
-      <a href="https://blog.angeworld.cc/market" target="_blank" rel="noopener noreferrer" class="sp-community-chip">
-        <img class="w-4 h-4 object-contain" :src="srcMarket" alt="Market">
-        <span>{{ $t('apps.about.market') }}</span>
       </a>
     </div>
 
     <div class="sp-about-cta-row">
       <a
-        href="https://ai.opendoor.sbs"
+        href="https://console.teleai.com.cn"
         target="_blank"
         rel="noopener noreferrer"
         class="sp-ai-btn is-primary"
       >
-        {{ $t('apps.about.opendoorCta') }}
+        {{ $t('apps.about.teleaiCta') }}
       </a>
-      <a
-        href="https://downman.sbs"
-        target="_blank"
-        rel="noopener noreferrer"
-        class="sp-ai-btn is-primary"
-      >
-        {{ $t('apps.about.downmanCta') }}
-      </a>
-      <a
-        href="https://topip.sbs"
-        target="_blank"
-        rel="noopener noreferrer"
-        class="sp-ai-btn is-primary"
-      >
-        {{ $t('apps.about.topipCta') }}
-      </a>
+      <span v-if="aiStatus" class="sp-ai-status">
+        {{ aiStatus.model }} · {{ aiStatus.configured ? $t('apps.about.aiConfigured') : $t('apps.about.aiNotConfigured') }}
+      </span>
     </div>
 
     <div class="sp-about-credit">
@@ -403,15 +390,6 @@ onUnmounted(() => {
         class="sp-about-link"
       >
         {{ $t('apps.about.basedOnCredit') }}
-      </a>
-      <span class="mx-2 opacity-40">·</span>
-      <a
-        href="https://igoutu.cn/icons"
-        target="_blank"
-        rel="noopener noreferrer"
-        class="sp-about-link"
-      >
-        Icons by igoutu.cn
       </a>
     </div>
 

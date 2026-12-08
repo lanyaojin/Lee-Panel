@@ -1,11 +1,11 @@
 {
-  "name": "ange-panel",
+  "name": "lee-panel",
   "version": "2.4.2",
   "private": false,
-  "description": "AnGe-Panel Web",
+  "description": "Lee-Panel Web",
   "author": "BraisedHunter <95302870@qq.com>",
   "keywords": [
-    "AnGe-Panel",
+    "Lee-Panel",
     "vue"
   ],
   "scripts": {

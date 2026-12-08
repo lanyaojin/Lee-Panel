@@ -1,15 +1,15 @@
 [Unit]
-Description=AnGe-Panel - Modern Website Navigation & Bookmarks Panel
-Documentation=https://github.com/liandu2024/AnGe-Panel
+Description=Lee-Panel - Modern Website Navigation & Bookmarks Panel
+Documentation=https://github.com/lanyaojin/Lee-Panel
 After=network-online.target
 Wants=network-online.target
 
 [Service]
 Type=simple
-Environment="ANGE_DATA_DIR=/opt/ange-panel"
+Environment="ANGE_DATA_DIR=/opt/lee-panel"
 Environment="ANGE_LOG_FILE=false"
-EnvironmentFile=-/etc/default/ange-panel
-ExecStart=/usr/local/bin/ange-panel
+EnvironmentFile=-/etc/default/lee-panel
+ExecStart=/usr/local/bin/lee-panel
 Restart=on-failure
 RestartSec=5s
 TimeoutStopSec=15s

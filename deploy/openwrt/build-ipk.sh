@@ -3,7 +3,7 @@ set -eu
 
 # 无 SDK 构建 OpenWrt 标准 .ipk 安装包（兼容 GNU tar 与 macOS BSD tar）
 # 用法:
-#   构建主程序包: ./deploy/openwrt/build-ipk.sh --version 2.26 --bin ./ange-panel --arch x86_64 --out ./release-dist
+#   构建主程序包: ./deploy/openwrt/build-ipk.sh --version 2.26 --bin ./lee-panel --arch x86_64 --out ./release-dist
 #   构建 LuCI 包: ./deploy/openwrt/build-ipk.sh --luci --version 2.26 --out ./release-dist
 
 SCRIPT_DIR="$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)"
@@ -78,38 +78,38 @@ if [ "$MODE" = "app" ]; then
 	[ -n "$ARCH" ] || { echo "Error: --arch is required" >&2; exit 1; }
 
 	mkdir -p "${DATA_DIR}/usr/bin" "${DATA_DIR}/etc/init.d" "${DATA_DIR}/etc/config"
-	cp "$BIN_PATH" "${DATA_DIR}/usr/bin/ange-panel"
-	chmod 0755 "${DATA_DIR}/usr/bin/ange-panel"
+	cp "$BIN_PATH" "${DATA_DIR}/usr/bin/lee-panel"
+	chmod 0755 "${DATA_DIR}/usr/bin/lee-panel"
 
-	cp "${SCRIPT_DIR}/ange-panel.init" "${DATA_DIR}/etc/init.d/ange-panel"
-	chmod 0755 "${DATA_DIR}/etc/init.d/ange-panel"
+	cp "${SCRIPT_DIR}/lee-panel.init" "${DATA_DIR}/etc/init.d/lee-panel"
+	chmod 0755 "${DATA_DIR}/etc/init.d/lee-panel"
 
-	cp "${SCRIPT_DIR}/ange-panel.config" "${DATA_DIR}/etc/config/ange-panel"
-	chmod 0644 "${DATA_DIR}/etc/config/ange-panel"
+	cp "${SCRIPT_DIR}/lee-panel.config" "${DATA_DIR}/etc/config/lee-panel"
+	chmod 0644 "${DATA_DIR}/etc/config/lee-panel"
 
 	INSTALLED_KB="$(du -sk "$DATA_DIR" | awk '{print $1}')"
 
 	cat > "${CTRL_DIR}/control" <<EOF
-Package: ange-panel
+Package: lee-panel
 Version: ${VERSION}-1
 Section: net
 Architecture: ${ARCH}
 Installed-Size: ${INSTALLED_KB}
-Maintainer: AnGe-Panel <https://github.com/liandu2024/AnGe-Panel>
+Maintainer: Lee-Panel <https://github.com/lanyaojin/Lee-Panel>
 Description: Modern, lightweight website navigation & webpage bookmarks panel.
  Supports custom port, custom data directory, procd service management and UCI configuration.
 EOF
 
 	cat > "${CTRL_DIR}/conffiles" <<'EOF'
-/etc/config/ange-panel
+/etc/config/lee-panel
 EOF
 
 	cat > "${CTRL_DIR}/postinst" <<'EOF'
 #!/bin/sh
 [ -n "${IPKG_INSTROOT:-}" ] && exit 0
-chmod 0755 /usr/bin/ange-panel /etc/init.d/ange-panel 2>/dev/null || true
-/etc/init.d/ange-panel enable 2>/dev/null || true
-/etc/init.d/ange-panel restart 2>/dev/null || true
+chmod 0755 /usr/bin/lee-panel /etc/init.d/lee-panel 2>/dev/null || true
+/etc/init.d/lee-panel enable 2>/dev/null || true
+/etc/init.d/lee-panel restart 2>/dev/null || true
 exit 0
 EOF
 	chmod 0755 "${CTRL_DIR}/postinst"
@@ -117,8 +117,8 @@ EOF
 	cat > "${CTRL_DIR}/prerm" <<'EOF'
 #!/bin/sh
 [ -n "${IPKG_INSTROOT:-}" ] && exit 0
-/etc/init.d/ange-panel stop 2>/dev/null || true
-/etc/init.d/ange-panel disable 2>/dev/null || true
+/etc/init.d/lee-panel stop 2>/dev/null || true
+/etc/init.d/lee-panel disable 2>/dev/null || true
 exit 0
 EOF
 	chmod 0755 "${CTRL_DIR}/prerm"
@@ -126,7 +126,7 @@ EOF
 	make_tar_gz "$DATA_DIR" "${STAGE_DIR}/data.tar.gz"
 	make_tar_gz "$CTRL_DIR" "${STAGE_DIR}/control.tar.gz"
 
-	OUT_FILE="${OUT_DIR}/ange-panel_${VERSION}_${ARCH}.ipk"
+	OUT_FILE="${OUT_DIR}/lee-panel_${VERSION}_${ARCH}.ipk"
 	make_outer_ipk "$STAGE_DIR" "$OUT_FILE"
 	echo "Built: ${OUT_FILE}"
 else
@@ -135,29 +135,29 @@ else
 		"${DATA_DIR}/usr/share/luci/menu.d" \
 		"${DATA_DIR}/usr/share/rpcd/acl.d"
 
-	cp "${LUCI_SRC}/htdocs/luci-static/resources/view/ange-panel.js" \
-		"${DATA_DIR}/www/luci-static/resources/view/ange-panel.js"
-	chmod 0644 "${DATA_DIR}/www/luci-static/resources/view/ange-panel.js"
+	cp "${LUCI_SRC}/htdocs/luci-static/resources/view/lee-panel.js" \
+		"${DATA_DIR}/www/luci-static/resources/view/lee-panel.js"
+	chmod 0644 "${DATA_DIR}/www/luci-static/resources/view/lee-panel.js"
 
-	cp "${LUCI_SRC}/root/usr/share/luci/menu.d/luci-app-ange-panel.json" \
-		"${DATA_DIR}/usr/share/luci/menu.d/luci-app-ange-panel.json"
-	chmod 0644 "${DATA_DIR}/usr/share/luci/menu.d/luci-app-ange-panel.json"
+	cp "${LUCI_SRC}/root/usr/share/luci/menu.d/luci-app-lee-panel.json" \
+		"${DATA_DIR}/usr/share/luci/menu.d/luci-app-lee-panel.json"
+	chmod 0644 "${DATA_DIR}/usr/share/luci/menu.d/luci-app-lee-panel.json"
 
-	cp "${LUCI_SRC}/root/usr/share/rpcd/acl.d/luci-app-ange-panel.json" \
-		"${DATA_DIR}/usr/share/rpcd/acl.d/luci-app-ange-panel.json"
-	chmod 0644 "${DATA_DIR}/usr/share/rpcd/acl.d/luci-app-ange-panel.json"
+	cp "${LUCI_SRC}/root/usr/share/rpcd/acl.d/luci-app-lee-panel.json" \
+		"${DATA_DIR}/usr/share/rpcd/acl.d/luci-app-lee-panel.json"
+	chmod 0644 "${DATA_DIR}/usr/share/rpcd/acl.d/luci-app-lee-panel.json"
 
 	INSTALLED_KB="$(du -sk "$DATA_DIR" | awk '{print $1}')"
 
 	cat > "${CTRL_DIR}/control" <<EOF
-Package: luci-app-ange-panel
+Package: luci-app-lee-panel
 Version: ${VERSION}-1
 Depends: luci-base
 Section: luci
 Architecture: all
 Installed-Size: ${INSTALLED_KB}
-Maintainer: AnGe-Panel <https://github.com/liandu2024/AnGe-Panel>
-Description: LuCI web interface for AnGe-Panel (custom port, data dir & service control).
+Maintainer: Lee-Panel <https://github.com/lanyaojin/Lee-Panel>
+Description: LuCI web interface for Lee-Panel (custom port, data dir & service control).
 EOF
 
 	cat > "${CTRL_DIR}/postinst" <<'EOF'
@@ -187,7 +187,7 @@ EOF
 	make_tar_gz "$DATA_DIR" "${STAGE_DIR}/data.tar.gz"
 	make_tar_gz "$CTRL_DIR" "${STAGE_DIR}/control.tar.gz"
 
-	OUT_FILE="${OUT_DIR}/luci-app-ange-panel_${VERSION}_all.ipk"
+	OUT_FILE="${OUT_DIR}/luci-app-lee-panel_${VERSION}_all.ipk"
 	make_outer_ipk "$STAGE_DIR" "$OUT_FILE"
 	echo "Built: ${OUT_FILE}"
 fi

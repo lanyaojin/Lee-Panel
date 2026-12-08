@@ -1,18 +1,17 @@
-[[ 简体中文 ]](https://github.com/liandu2024/AnGe-Panel/blob/main/README.md) |
-[[ English ]](https://github.com/liandu2024/AnGe-Panel/blob/main/README_EN.md)
+[[ 简体中文 ]](https://github.com/lanyaojin/Lee-Panel/blob/main/README.md) |
+[[ English ]](https://github.com/lanyaojin/Lee-Panel/blob/main/README_EN.md)
 
 <div align="center">
 
-<img src="./doc/images/v2.20/main-preview.jpg" width="100%" alt="AnGe-Panel 主界面浅色预览" />
+<img src="./doc/images/v2.20/main-preview.jpg" width="100%" alt="Lee-Panel 主界面浅色预览" />
 
-# AnGe-Panel
+# Lee-Panel
 
-[![GitHub Release](https://img.shields.io/github/v/release/liandu2024/AnGe-Panel?color=0F766E&label=Release)](https://github.com/liandu2024/AnGe-Panel/releases)
+[![GitHub Release](https://img.shields.io/github/v/release/lanyaojin/Lee-Panel?color=0F766E&label=Release)](https://github.com/lanyaojin/Lee-Panel/releases)
 [![Docker](https://img.shields.io/badge/Docker-GHCR-1c7aed?logo=docker&logoColor=fff)](#-1-docker-部署推荐)
 [![Linux](https://img.shields.io/badge/Linux-Native_Binary-E95420?logo=linux&logoColor=fff)](#-2-linux-原生部署支持自定义端口与热升级)
 [![OpenWrt](https://img.shields.io/badge/OpenWrt-procd_%2F_ipk_%2F_LuCI-00B5E2?logo=openwrt&logoColor=fff)](#-3-openwrt-路由器部署procd--uci--ipk--luci)
 [![Browser Extension](https://img.shields.io/badge/Extension-Chrome_%2F_Edge_MV3-0F766E?logo=googlechrome&logoColor=fff)](#-官方浏览器插件chrome--edge)
-[![Telegram](https://img.shields.io/badge/Telegram-安格视界群-229ED9?logo=telegram&logoColor=fff)](https://t.me/angeworld2024)
 
 **高颜值、轻量级、开箱即用的自托管网站导航与网页收藏面板。**
 
@@ -21,10 +20,7 @@
 *A modern, lightweight, self-hosted website navigation & webpage bookmarks panel for Docker, Linux & OpenWrt, with an official Chrome / Edge MV3 extension.*
 
 <p align="center">
-  <a href="https://blog.angeworld.cc/market"><b>安格超市（VPS/住宅IP/账号等）</b></a> &nbsp;·&nbsp;
-  <a href="https://ai.opendoor.sbs"><b>OPENDOOR（按需付费 AI 接口）</b></a> &nbsp;·&nbsp;
-  <a href="https://downman.sbs"><b>DownMan 极速下载工具</b></a> &nbsp;·&nbsp;
-  <a href="https://topip.sbs"><b>TOPIP 纯净住宅 IP</b></a>
+  <a href="https://console.teleai.com.cn"><b>天翼 AI · Xing4.1-Preview（服务端代理，Key 走环境变量）</b></a>
 </p>
 
 </div>
@@ -195,20 +191,20 @@
 
 ## 🧩 官方浏览器插件（Chrome / Edge）
 
-专为自托管 AnGe-Panel 打造的开源 **Manifest V3** 配套浏览器扩展，零统计、零中转服务器，浏览器与你的自建面板直连通信。
+专为自托管 Lee-Panel 打造的开源 **Manifest V3** 配套浏览器扩展，零统计、零中转服务器，浏览器与你的自建面板直连通信。
 
 <table>
   <tr>
     <td width="33.3%" align="center">
-      <img src="./doc/images/extension/ext-quick-add-zh.png" width="100%" alt="AnGe-Panel 浏览器插件快捷添加（浅色）" /><br />
+      <img src="./doc/images/extension/ext-quick-add-zh.png" width="100%" alt="Lee-Panel 浏览器插件快捷添加（浅色）" /><br />
       <sub>一键快捷收藏（网站导航 / 网页收藏 + 图标自动提取）</sub>
     </td>
     <td width="33.3%" align="center">
-      <img src="./doc/images/extension/ext-duplicate-dark-zh.png" width="100%" alt="AnGe-Panel 浏览器插件重复检测（深色）" /><br />
+      <img src="./doc/images/extension/ext-duplicate-dark-zh.png" width="100%" alt="Lee-Panel 浏览器插件重复检测（深色）" /><br />
       <sub>实时去重提醒（深色同步 + 右上角定位所在分组）</sub>
     </td>
     <td width="33.3%" align="center">
-      <img src="./doc/images/extension/ext-sync-bookmarks-zh.png" width="100%" alt="AnGe-Panel 浏览器插件同步收藏夹" /><br />
+      <img src="./doc/images/extension/ext-sync-bookmarks-zh.png" width="100%" alt="Lee-Panel 浏览器插件同步收藏夹" /><br />
       <sub>分目录同步收藏夹（子目录合并 + 自动跳过已存在）</sub>
     </td>
   </tr>
@@ -216,17 +212,17 @@
 
 ### 核心能力
 
-- **零配置无感配对 & 外观同步**：在浏览器打开并登录你的 AnGe-Panel 页面即可自动安全配对，无需手动填地址或账号密码；支持多面板一键扫描切换，并实时同步面板的浅色/深色主题、界面语言与全局圆角。
+- **零配置无感配对 & 外观同步**：在浏览器打开并登录你的 Lee-Panel 页面即可自动安全配对，无需手动填地址或账号密码；支持多面板一键扫描切换，并实时同步面板的浅色/深色主题、界面语言与全局圆角。
 - **快捷收藏当前网页（`Alt+S` / 页面右键）**：一键添加到「网站导航」（默认精简根域名，轻点地址可切换完整 URL）或「网页收藏」（保留完整地址）；内置 `提取标题 | 域名前缀 | 域名` 工具、自动提取图标并离线缓存至面板，同时在右上角实时提示重复链接所在分组。
 - **分目录同步浏览器书签**：支持 `书签栏 / 其他书签 / 移动设备` 切换，多级嵌套子目录自动合并为一级分组，支持全选、反选、逐项勾选并自动跳过面板中已存在的域名。
 - **独立发版与站内自动识别最新版**：浏览器插件拥有独立版本发布流（`ext-v*`），在面板 **「系统设置 → 浏览器插件」** 中可实时查看当前连接状态、自动识别 GitHub 最新扩展包版本并一键下载更新。
 
 ### 安装与连接
 
-1. **推荐方式（面板内直接下载）**：登录你的 AnGe-Panel，进入 **「系统设置 → 浏览器插件」**，点击 **「下载安装包 (.zip)」**（自动解析 GitHub 最新独立扩展包）并解压到本地固定目录。
-2. **手动从 GitHub Releases 下载**：前往 [GitHub Releases](https://github.com/liandu2024/AnGe-Panel/releases) 下载最新 `ext-v*` 发布中的 `ange-panel-extension.zip` 并解压。
+1. **推荐方式（面板内直接下载）**：登录你的 Lee-Panel，进入 **「系统设置 → 浏览器插件」**，点击 **「下载安装包 (.zip)」**（自动解析 GitHub 最新独立扩展包）并解压到本地固定目录。
+2. **手动从 GitHub Releases 下载**：前往 [GitHub Releases](https://github.com/lanyaojin/Lee-Panel/releases) 下载最新 `ext-v*` 发布中的 `lee-panel-extension.zip` 并解压。
 3. **加载扩展**：打开 `chrome://extensions/` 或 `edge://extensions/`，开启右上角/左侧的 **「开发人员模式」**，点击 **「加载已解压的扩展程序」** 并选择解压后的文件夹。
-4. **自动配对**：回到已登录的 AnGe-Panel 网页刷新一次（或在「系统设置 → 浏览器插件」点击「自动连接」），即完成零配置绑定。
+4. **自动配对**：回到已登录的 Lee-Panel 网页刷新一次（或在「系统设置 → 浏览器插件」点击「自动连接」），即完成零配置绑定。
 
 > 扩展源码、本地构建打包与 Chrome / Edge 商店说明详见 [browser-extension/README.md](./browser-extension/README.md)（Chrome Web Store 扩展 ID：`bkhlfjcacmhiiodgmjibkmfomnamlmff`）。
 
@@ -234,7 +230,7 @@
 
 ## 🚀 三平台部署指南（Docker / Linux / OpenWrt）
 
-AnGe-Panel 全面支持 **Docker 容器**、**Linux 原生单二进制** 与 **OpenWrt 路由器** 三种部署形态，全部支持自定义监听端口与无损升级：
+Lee-Panel 全面支持 **Docker 容器**、**Linux 原生单二进制** 与 **OpenWrt 路由器** 三种部署形态，全部支持自定义监听端口与无损升级：
 
 | 部署平台 | 适用环境 | 支持架构 | 部署方式 | 升级方式 |
 | :--- | :--- | :--- | :--- | :--- |
@@ -247,10 +243,10 @@ AnGe-Panel 全面支持 **Docker 容器**、**Linux 原生单二进制** 与 **O
 在支持 Docker 的设备上执行以下命令即可一键启动：
 
 ```bash
-docker run -d --name ange-panel --restart=unless-stopped \
+docker run -d --name lee-panel --restart=unless-stopped \
   -p 3005:3005 \
   -v /root/ange-data:/data \
-  ghcr.io/liandu2024/ange-panel:latest
+  ghcr.io/lanyaojin/lee-panel:latest
 ```
 
 > 说明：`/root/ange-data` 会持久化 `conf`、`database`、`uploads`、`runtime` 全部数据，后续升级只需保留该目录即可**无损升级**。也可使用仓库根目录的 [docker-compose.yml](./docker-compose.yml) 启动。
@@ -258,12 +254,12 @@ docker run -d --name ange-panel --restart=unless-stopped \
 #### 无损升级
 
 ```bash
-docker pull ghcr.io/liandu2024/ange-panel:latest
-docker stop ange-panel && docker rm ange-panel
-docker run -d --name ange-panel --restart=unless-stopped \
+docker pull ghcr.io/lanyaojin/lee-panel:latest
+docker stop lee-panel && docker rm lee-panel
+docker run -d --name lee-panel --restart=unless-stopped \
   -p 3005:3005 \
   -v /root/ange-data:/data \
-  ghcr.io/liandu2024/ange-panel:latest
+  ghcr.io/lanyaojin/lee-panel:latest
 ```
 
 > 提示：如需自定义访问端口，Docker 桥接模式可直接修改宿主机映射 `-p 8080:3005`；使用 `--network host` 模式时可通过 `-e ANGE_PORT=8080` 直接指定容器监听端口。
@@ -277,11 +273,11 @@ docker run -d --name ange-panel --restart=unless-stopped \
 #### 一键安装（交互或参数指定自定义端口）
 
 ```bash
-# 交互式安装（将提示输入自定义端口与数据目录，回车使用默认 3005 与 /opt/ange-panel）
-curl -fsSL https://raw.githubusercontent.com/liandu2024/AnGe-Panel/main/scripts/install-linux.sh | sudo sh
+# 交互式安装（将提示输入自定义端口与数据目录，回车使用默认 3005 与 /opt/lee-panel）
+curl -fsSL https://raw.githubusercontent.com/lanyaojin/Lee-Panel/main/scripts/install-linux.sh | sudo sh
 
 # 或非交互直接指定自定义端口与数据目录（示例：8080 端口）
-curl -fsSL https://raw.githubusercontent.com/liandu2024/AnGe-Panel/main/scripts/install-linux.sh | sudo sh -s -- --port 8080 --data-dir /opt/ange-panel
+curl -fsSL https://raw.githubusercontent.com/lanyaojin/Lee-Panel/main/scripts/install-linux.sh | sudo sh -s -- --port 8080 --data-dir /opt/lee-panel
 ```
 
 > 国内网络可前置镜像加速变量：`GH_PROXY=https://gh-proxy.com/ curl -fsSL ...`
@@ -290,18 +286,18 @@ curl -fsSL https://raw.githubusercontent.com/liandu2024/AnGe-Panel/main/scripts/
 
 ```bash
 # 随时修改监听端口并自动重启
-curl -fsSL https://raw.githubusercontent.com/liandu2024/AnGe-Panel/main/scripts/install-linux.sh | sudo sh -s -- --set-port 8888
+curl -fsSL https://raw.githubusercontent.com/lanyaojin/Lee-Panel/main/scripts/install-linux.sh | sudo sh -s -- --set-port 8888
 
 # 保留数据目录与自定义端口无损升级（也可在「系统设置 → 关于」一键热升级）
-curl -fsSL https://raw.githubusercontent.com/liandu2024/AnGe-Panel/main/scripts/install-linux.sh | sudo sh -s -- --upgrade
+curl -fsSL https://raw.githubusercontent.com/lanyaojin/Lee-Panel/main/scripts/install-linux.sh | sudo sh -s -- --upgrade
 
 # 卸载服务与程序（默认保留数据目录；加 --purge 可一并清除数据）
-curl -fsSL https://raw.githubusercontent.com/liandu2024/AnGe-Panel/main/scripts/install-linux.sh | sudo sh -s -- --uninstall
+curl -fsSL https://raw.githubusercontent.com/lanyaojin/Lee-Panel/main/scripts/install-linux.sh | sudo sh -s -- --uninstall
 
 # 查看服务状态与实时日志 / 重置管理员密码
-sudo systemctl status ange-panel
-sudo journalctl -u ange-panel -f
-sudo /usr/local/bin/ange-panel -data-dir /opt/ange-panel -password-reset
+sudo systemctl status lee-panel
+sudo journalctl -u lee-panel -f
+sudo /usr/local/bin/lee-panel -data-dir /opt/lee-panel -password-reset
 ```
 
 ---
@@ -317,35 +313,35 @@ sudo /usr/local/bin/ange-panel -data-dir /opt/ange-panel -password-reset
 
 ```sh
 # 默认端口 3005 安装
-sh -c "$(wget -qO- https://raw.githubusercontent.com/liandu2024/AnGe-Panel/main/scripts/install-openwrt.sh)"
+sh -c "$(wget -qO- https://raw.githubusercontent.com/lanyaojin/Lee-Panel/main/scripts/install-openwrt.sh)"
 
 # 指定自定义端口（如 8080）与外挂存储数据目录（适合内置 Flash 较小的路由器）
-wget -qO /tmp/install-openwrt.sh https://raw.githubusercontent.com/liandu2024/AnGe-Panel/main/scripts/install-openwrt.sh
-sh /tmp/install-openwrt.sh --port 8080 --data-dir /mnt/sda1/ange-panel
+wget -qO /tmp/install-openwrt.sh https://raw.githubusercontent.com/lanyaojin/Lee-Panel/main/scripts/install-openwrt.sh
+sh /tmp/install-openwrt.sh --port 8080 --data-dir /mnt/sda1/lee-panel
 ```
 
 #### 方式二：安装 Release 中的 `.ipk` 软件包（OpenWrt 21.02–24.10 `opkg`）
 
 > OpenWrt 25.x 已切换为 `apk` 包管理器，推荐使用上方「方式一」一键脚本；OpenWrt 21.02–24.10（`opkg`）两种方式均可。
 
-从 [GitHub Releases](https://github.com/liandu2024/AnGe-Panel/releases) 下载对应架构的 `ange-panel_<版本>_<架构>.ipk` 及架构无关的 `luci-app-ange-panel_<版本>_all.ipk`：
+从 [GitHub Releases](https://github.com/lanyaojin/Lee-Panel/releases) 下载对应架构的 `lee-panel_<版本>_<架构>.ipk` 及架构无关的 `luci-app-lee-panel_<版本>_all.ipk`：
 
 ```sh
-opkg install ange-panel_*_*.ipk luci-app-ange-panel_*_all.ipk
+opkg install lee-panel_*_*.ipk luci-app-lee-panel_*_all.ipk
 ```
 
-安装完成后刷新 OpenWrt 管理后台，即可在 **「服务 → AnGe-Panel」** 中可视化开关服务、修改自定义端口/数据目录并一键打开面板。
+安装完成后刷新 OpenWrt 管理后台，即可在 **「服务 → Lee-Panel」** 中可视化开关服务、修改自定义端口/数据目录并一键打开面板。
 
 #### OpenWrt 修改端口与日常管理
 
 ```sh
 # 通过 UCI 一行修改自定义端口并自动重载生效
-uci set ange-panel.main.port='8080'
-uci commit ange-panel
-/etc/init.d/ange-panel restart
+uci set lee-panel.main.port='8080'
+uci commit lee-panel
+/etc/init.d/lee-panel restart
 
 # 查看运行日志（内存循环日志，不写闪存）
-logread -e ange-panel
+logread -e lee-panel
 
 # 无损升级（保留自定义端口与数据目录，亦可在「系统设置 → 关于」一键热升级）
 sh /tmp/install-openwrt.sh --upgrade
@@ -393,19 +389,15 @@ sh /tmp/install-openwrt.sh --upgrade
 
 ## 🏖️ 交流与生态
 
-- [安格视界 Telegram 群](https://t.me/angeworld2024)
-- [安格超市（VPS / 住宅 IP / 账号等）](https://blog.angeworld.cc/market)
-- **OPENDOOR**：[按需付费 AI 接口](https://ai.opendoor.sbs)
-- **DownMan**：[极速下载工具](https://downman.sbs)
-- **TOPIP**：[纯净住宅 IP](https://topip.sbs)
+- **天翼 AI**：[Xing4.1-Preview](https://console.teleai.com.cn)（面板内置服务端代理，API Key 只从环境变量 `TELEAI_API_KEY` 读取，不进仓库、不进前端）
 
 ---
 
 ## ❤️ 致谢
 
 - 本项目基于 [Sun-Panel v1.3.0 开源版](https://github.com/hslr-s/sun-panel) 二次开发，感谢原作者的辛勤付出！
-- 在线图标检索生态接入 [igoutu.cn](https://igoutu.cn/icons) 与 [Iconify](https://iconify.design/)。
+- 在线图标检索生态接入 [Iconify](https://iconify.design/)（图标搜索后端另含 igoutu/Icons8 接口调用，面板内功能保留，不再外链推广）。
 
 ---
 
-[![Star History Chart](https://api.star-history.com/svg?repos=liandu2024/AnGe-Panel&type=Date)](https://star-history.com/#liandu2024/AnGe-Panel&Date)
+[![Star History Chart](https://api.star-history.com/svg?repos=lanyaojin/Lee-Panel&type=Date)](https://star-history.com/#lanyaojin/Lee-Panel&Date)

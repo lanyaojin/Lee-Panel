@@ -40,6 +40,32 @@ export interface ExtensionReleaseInfo {
   source: 'github_api' | 'fallback' | string
 }
 
+export interface AIStatus {
+  configured: boolean
+  baseUrl: string
+  model: string
+  contextWindow: number
+  maxOutput: number
+}
+
+export interface AIChatMessage {
+  role: 'system' | 'user' | 'assistant'
+  content: string
+}
+
+export function getAIStatus<T = AIStatus>() {
+  return post<T>({
+    url: '/system/ai/status',
+  })
+}
+
+export function chatAI<T = unknown>(messages: AIChatMessage[]) {
+  return post<T>({
+    url: '/system/ai/chat',
+    data: { messages },
+  })
+}
+
 export function get<T = AboutInfo>() {
   return post<T>({
     url: '/about',

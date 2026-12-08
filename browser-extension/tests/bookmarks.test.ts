@@ -113,8 +113,8 @@ describe('bookmarks tree resolution and multi-level flattening', () => {
           id: 'f-gh',
           title: 'GitHub 项目',
           children: [
-            { id: 'gh-1', title: 'AnGe-Panel', url: 'https://github.com/liandu2024/AnGe-Panel' },
-            { id: 'gh-2', title: 'AnGe-Panel Trailing Slash', url: 'https://GITHUB.COM:443/liandu2024/AnGe-Panel/' },
+            { id: 'gh-1', title: 'Lee-Panel', url: 'https://github.com/lanyaojin/Lee-Panel' },
+            { id: 'gh-2', title: 'Lee-Panel Trailing Slash', url: 'https://GITHUB.COM:443/lanyaojin/Lee-Panel/' },
             { id: 'gh-3', title: 'Next.js', url: 'https://github.com/vercel/next.js' },
             { id: 'gh-4', title: 'Vue Core', url: 'https://github.com/vuejs/core' },
           ],

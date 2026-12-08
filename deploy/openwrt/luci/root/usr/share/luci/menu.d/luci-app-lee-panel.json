@@ -1,0 +1,14 @@
+{
+	"admin/services/lee-panel": {
+		"title": "Lee-Panel",
+		"order": 60,
+		"action": {
+			"type": "view",
+			"path": "lee-panel"
+		},
+		"depends": {
+			"acl": [ "luci-app-lee-panel" ],
+			"uci": { "lee-panel": true }
+		}
+	}
+}

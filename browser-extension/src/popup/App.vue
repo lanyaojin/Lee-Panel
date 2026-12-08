@@ -577,21 +577,21 @@ const onMediaChange = (e: MediaQueryListEvent) => {
 const onStorageChanged = (changes: { [key: string]: chrome.storage.StorageChange }, area: string) => {
   if (area !== 'local')
     return
-  if (changes.ange_panel_preferences?.newValue) {
+  if (changes.lee_panel_preferences?.newValue) {
     prefs.value = {
       ...DEFAULT_PREFERENCES,
-      ...(changes.ange_panel_preferences.newValue as Partial<ExtensionPreferences>),
+      ...(changes.lee_panel_preferences.newValue as Partial<ExtensionPreferences>),
     }
   }
-  if (changes.ange_panel_update_cache?.newValue) {
-    const nextUpdate = changes.ange_panel_update_cache.newValue as ExtensionUpdateInfo
+  if (changes.lee_panel_update_cache?.newValue) {
+    const nextUpdate = changes.lee_panel_update_cache.newValue as ExtensionUpdateInfo
     if (normalizeVersion(nextUpdate.currentVersion) === extensionVersion.value) {
       updateInfo.value = nextUpdate
     }
   }
-  if (changes.ange_panel_session) {
-    const prev = (changes.ange_panel_session.oldValue as PanelSession | undefined) || null
-    const next = (changes.ange_panel_session.newValue as PanelSession | undefined) || null
+  if (changes.lee_panel_session) {
+    const prev = (changes.lee_panel_session.oldValue as PanelSession | undefined) || null
+    const next = (changes.lee_panel_session.newValue as PanelSession | undefined) || null
     session.value = next
     if (next) {
       lastPanelOrigin.value = next.origin

@@ -663,11 +663,11 @@ onMounted(() => {
     <footer class="sp-login-footer">
       <span>Powered by</span>
       <a
-        href="https://github.com/liandu2024/AnGe-Panel"
+        href="https://github.com/lanyaojin/Lee-Panel"
         target="_blank"
         rel="noopener noreferrer"
         class="sp-login-link"
-      >AnGe-Panel</a>
+      >Lee-Panel</a>
     </footer>
   </div>
 </template>

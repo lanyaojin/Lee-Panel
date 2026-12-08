@@ -14,5 +14,7 @@ func InitAbout(router *gin.RouterGroup) {
 		router.POST("system/update/check", middleware.LoginInterceptor, about.CheckUpdate)
 		router.POST("system/update/apply", middleware.LoginInterceptor, middleware.AdminInterceptor, about.ApplyUpdate)
 		router.POST("system/extension/latest", middleware.LoginInterceptor, about.GetExtensionRelease)
+		router.POST("system/ai/status", middleware.LoginInterceptor, middleware.AdminInterceptor, about.GetAIStatus)
+		router.POST("system/ai/chat", middleware.LoginInterceptor, middleware.AdminInterceptor, about.AIChat)
 	}
 }

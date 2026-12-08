@@ -44,9 +44,9 @@ import {
 } from './session'
 import { checkExtensionUpdate, getValidCachedUpdateInfo } from './updateChecker'
 
-const CTX_ROOT_ID = 'ange-panel-ctx-root'
-const CTX_WEBSITE_ID = 'ange-panel-ctx-website'
-const CTX_WEBPAGE_ID = 'ange-panel-ctx-webpage'
+const CTX_ROOT_ID = 'lee-panel-ctx-root'
+const CTX_WEBSITE_ID = 'lee-panel-ctx-website'
+const CTX_WEBPAGE_ID = 'lee-panel-ctx-webpage'
 
 async function rebuildContextMenus(): Promise<void> {
   const prefs = await getPreferences()
@@ -199,7 +199,7 @@ chrome.runtime.onStartup.addListener(() => {
 })
 
 chrome.storage.onChanged.addListener((changes, areaName) => {
-  if (areaName === 'local' && changes.ange_panel_preferences) {
+  if (areaName === 'local' && changes.lee_panel_preferences) {
     void rebuildContextMenus()
   }
 })

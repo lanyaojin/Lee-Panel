@@ -56,3 +56,7 @@ service/web/
 /database/
 uploads/*
 !uploads/.gitkeep
+
+# Prebuilt binaries are never committed (H2): build from source or CI.
+/ange-panel
+/lee-panel

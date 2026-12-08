@@ -1,28 +1,24 @@
-[[ 简体中文 ]](https://github.com/liandu2024/AnGe-Panel/blob/main/README.md) |
-[[ English ]](https://github.com/liandu2024/AnGe-Panel/blob/main/README_EN.md)
+[[ 简体中文 ]](https://github.com/lanyaojin/Lee-Panel/blob/main/README.md) |
+[[ English ]](https://github.com/lanyaojin/Lee-Panel/blob/main/README_EN.md)
 
 <div align="center">
 
-<img src="./doc/images/v2.20/main-preview.jpg" width="100%" alt="AnGe-Panel Main Preview" />
+<img src="./doc/images/v2.20/main-preview.jpg" width="100%" alt="Lee-Panel Main Preview" />
 
-# AnGe-Panel
+# Lee-Panel
 
-[![GitHub Release](https://img.shields.io/github/v/release/liandu2024/AnGe-Panel?color=0F766E&label=Release)](https://github.com/liandu2024/AnGe-Panel/releases)
+[![GitHub Release](https://img.shields.io/github/v/release/lanyaojin/Lee-Panel?color=0F766E&label=Release)](https://github.com/lanyaojin/Lee-Panel/releases)
 [![Docker](https://img.shields.io/badge/Docker-GHCR-1c7aed?logo=docker&logoColor=fff)](#-1-docker-deployment-recommended)
 [![Linux](https://img.shields.io/badge/Linux-Native_Binary-E95420?logo=linux&logoColor=fff)](#-2-native-linux-deployment-custom-port--in-app-upgrade)
 [![OpenWrt](https://img.shields.io/badge/OpenWrt-procd_%2F_ipk_%2F_LuCI-00B5E2?logo=openwrt&logoColor=fff)](#-3-openwrt-router-deployment-procd--uci--ipk--luci)
 [![Browser Extension](https://img.shields.io/badge/Extension-Chrome_%2F_Edge_MV3-0F766E?logo=googlechrome&logoColor=fff)](#-official-browser-extension-chrome--edge)
-[![Telegram](https://img.shields.io/badge/Telegram-Community-229ED9?logo=telegram&logoColor=fff)](https://t.me/angeworld2024)
 
 **A modern, lightweight, self-hosted website navigation & webpage bookmarks panel.**
 
 **Native support for Docker, Linux & OpenWrt, paired with an official Chrome / Edge MV3 browser extension.**
 
 <p align="center">
-  <a href="https://blog.angeworld.cc/market"><b>AnGe Market (VPS / Residential IP / Accounts)</b></a> &nbsp;·&nbsp;
-  <a href="https://ai.opendoor.sbs"><b>OPENDOOR (Pay-as-you-go AI API)</b></a> &nbsp;·&nbsp;
-  <a href="https://downman.sbs"><b>DownMan High-Speed Downloader</b></a> &nbsp;·&nbsp;
-  <a href="https://topip.sbs"><b>TOPIP Clean Residential IP</b></a>
+  <a href="https://console.teleai.com.cn"><b>TeleAI · Xing4.1-Preview (server-side proxy, key via env var only)</b></a>
 </p>
 
 </div>
@@ -193,20 +189,20 @@
 
 ## 🧩 Official Browser Extension (Chrome / Edge)
 
-An open-source **Manifest V3** companion extension built for self-hosted AnGe-Panel instances — zero telemetry, zero relay servers, communicating directly between your browser and your own server.
+An open-source **Manifest V3** companion extension built for self-hosted Lee-Panel instances — zero telemetry, zero relay servers, communicating directly between your browser and your own server.
 
 <table>
   <tr>
     <td width="33.3%" align="center">
-      <img src="./doc/images/extension/ext-quick-add-en.png" width="100%" alt="AnGe-Panel Extension Quick Add (Light)" /><br />
+      <img src="./doc/images/extension/ext-quick-add-en.png" width="100%" alt="Lee-Panel Extension Quick Add (Light)" /><br />
       <sub>Quick Add (Website Nav / Webpages + Auto Favicon)</sub>
     </td>
     <td width="33.3%" align="center">
-      <img src="./doc/images/extension/ext-duplicate-dark-en.png" width="100%" alt="AnGe-Panel Extension Duplicate Check (Dark)" /><br />
+      <img src="./doc/images/extension/ext-duplicate-dark-en.png" width="100%" alt="Lee-Panel Extension Duplicate Check (Dark)" /><br />
       <sub>Smart Deduplication (Dark Sync + Inline Group Hint)</sub>
     </td>
     <td width="33.3%" align="center">
-      <img src="./doc/images/extension/ext-sync-bookmarks-en.png" width="100%" alt="AnGe-Panel Extension Sync Bookmarks" /><br />
+      <img src="./doc/images/extension/ext-sync-bookmarks-en.png" width="100%" alt="Lee-Panel Extension Sync Bookmarks" /><br />
       <sub>Sync Bookmarks (Auto-Merged Folders & Skip Existing)</sub>
     </td>
   </tr>
@@ -214,17 +210,17 @@ An open-source **Manifest V3** companion extension built for self-hosted AnGe-Pa
 
 ### Key Capabilities
 
-- **Zero-Config Auto Pairing & Live Appearance Sync**: Simply open and sign in to your AnGe-Panel tab to pair automatically (no manual server URL or credentials needed); also supports scanning/switching multiple instances and automatically mirrors your panel's light/dark theme, language, and global corner radius.
+- **Zero-Config Auto Pairing & Live Appearance Sync**: Simply open and sign in to your Lee-Panel tab to pair automatically (no manual server URL or credentials needed); also supports scanning/switching multiple instances and automatically mirrors your panel's light/dark theme, language, and global corner radius.
 - **Quick Save Active Page (`Alt+S` or Right-Click)**: Save to Website Navigation (auto-trimmed root domain, click URL to toggle full path) or Webpages (full URL), with quick title helpers (`Page Title | Subdomain | Domain`), automatic favicon extraction & offline caching, and instant inline duplicate detection in the header.
 - **Folder-by-Folder Bookmark Sync**: Switch between Bookmarks Bar, Other Bookmarks, and Mobile Bookmarks, merge nested subfolders into top-level groups, select/invert/filter items, and automatically skip domains already saved in your panel.
 - **Independent Release & In-App Latest Detection**: Released independently via `ext-v*` tags; **Settings → Browser Extension** inside your panel automatically detects the latest GitHub extension package for one-click download and pairing.
 
 ### Installation
 
-1. **Direct from Your Panel (Recommended)**: Sign in to AnGe-Panel, open **Settings → Browser Extension**, click **Download Package (.zip)** (auto-resolves the latest `ext-v*` package from GitHub), and extract it to a permanent folder.
-2. **From GitHub Releases**: Download `ange-panel-extension.zip` from the latest `ext-v*` tag on [GitHub Releases](https://github.com/liandu2024/AnGe-Panel/releases) and extract it.
+1. **Direct from Your Panel (Recommended)**: Sign in to Lee-Panel, open **Settings → Browser Extension**, click **Download Package (.zip)** (auto-resolves the latest `ext-v*` package from GitHub), and extract it to a permanent folder.
+2. **From GitHub Releases**: Download `lee-panel-extension.zip` from the latest `ext-v*` tag on [GitHub Releases](https://github.com/lanyaojin/Lee-Panel/releases) and extract it.
 3. **Load in Browser**: Open `chrome://extensions/` or `edge://extensions/`, enable **Developer mode**, click **Load unpacked**, and select the extracted folder.
-4. **Auto Pair**: Refresh your signed-in AnGe-Panel tab (or click **Auto Connect** under **Settings → Browser Extension**) to complete pairing.
+4. **Auto Pair**: Refresh your signed-in Lee-Panel tab (or click **Auto Connect** under **Settings → Browser Extension**) to complete pairing.
 
 > Source code, build steps, and store listing details are in [browser-extension/README.md](./browser-extension/README.md) (Chrome Web Store Extension ID: `bkhlfjcacmhiiodgmjibkmfomnamlmff`).
 
@@ -232,7 +228,7 @@ An open-source **Manifest V3** companion extension built for self-hosted AnGe-Pa
 
 ## 🚀 Three-Platform Deployment (Docker / Linux / OpenWrt)
 
-AnGe-Panel natively supports **Docker**, **Linux static binaries**, and **OpenWrt routers**, all with custom ports and lossless upgrades:
+Lee-Panel natively supports **Docker**, **Linux static binaries**, and **OpenWrt routers**, all with custom ports and lossless upgrades:
 
 | Platform | Target Environments | Architectures | Install Method | Upgrade Path |
 | :--- | :--- | :--- | :--- | :--- |
@@ -243,10 +239,10 @@ AnGe-Panel natively supports **Docker**, **Linux static binaries**, and **OpenWr
 ### 🐳 1. Docker Deployment (Recommended)
 
 ```bash
-docker run -d --name ange-panel --restart=unless-stopped \
+docker run -d --name lee-panel --restart=unless-stopped \
   -p 3005:3005 \
   -v /root/ange-data:/data \
-  ghcr.io/liandu2024/ange-panel:latest
+  ghcr.io/lanyaojin/lee-panel:latest
 ```
 
 > Note: `/root/ange-data` persists `conf`, `database`, `uploads`, and `runtime`. Keep this volume for lossless upgrades. You can also deploy via [docker-compose.yml](./docker-compose.yml).
@@ -254,12 +250,12 @@ docker run -d --name ange-panel --restart=unless-stopped \
 #### Upgrade
 
 ```bash
-docker pull ghcr.io/liandu2024/ange-panel:latest
-docker stop ange-panel && docker rm ange-panel
-docker run -d --name ange-panel --restart=unless-stopped \
+docker pull ghcr.io/lanyaojin/lee-panel:latest
+docker stop lee-panel && docker rm lee-panel
+docker run -d --name lee-panel --restart=unless-stopped \
   -p 3005:3005 \
   -v /root/ange-data:/data \
-  ghcr.io/liandu2024/ange-panel:latest
+  ghcr.io/lanyaojin/lee-panel:latest
 ```
 
 > Tip: Customize the port via `-p 8080:3005` in bridge mode, or pass `-e ANGE_PORT=8080` when using `--network host`.
@@ -271,16 +267,16 @@ docker run -d --name ange-panel --restart=unless-stopped \
 Zero-dependency pure-Go static single binary (frontend assets embedded) for **Ubuntu / Debian / CentOS / Rocky / Fedora / Arch / Alpine / Armbian / PVE** across `amd64`, `arm64`, `armv7`, `386`, and `riscv64`. Supports one-click in-place hot upgrades directly from **Settings → About**.
 
 ```bash
-# Interactive install (prompts for custom port & data directory; defaults to 3005 & /opt/ange-panel)
-curl -fsSL https://raw.githubusercontent.com/liandu2024/AnGe-Panel/main/scripts/install-linux.sh | sudo sh
+# Interactive install (prompts for custom port & data directory; defaults to 3005 & /opt/lee-panel)
+curl -fsSL https://raw.githubusercontent.com/lanyaojin/Lee-Panel/main/scripts/install-linux.sh | sudo sh
 
 # Non-interactive install with custom port & data directory
-curl -fsSL https://raw.githubusercontent.com/liandu2024/AnGe-Panel/main/scripts/install-linux.sh | sudo sh -s -- --port 8080 --data-dir /opt/ange-panel
+curl -fsSL https://raw.githubusercontent.com/lanyaojin/Lee-Panel/main/scripts/install-linux.sh | sudo sh -s -- --port 8080 --data-dir /opt/lee-panel
 
 # Change port anytime / Lossless upgrade / Uninstall (keeps data by default)
-curl -fsSL https://raw.githubusercontent.com/liandu2024/AnGe-Panel/main/scripts/install-linux.sh | sudo sh -s -- --set-port 8888
-curl -fsSL https://raw.githubusercontent.com/liandu2024/AnGe-Panel/main/scripts/install-linux.sh | sudo sh -s -- --upgrade
-curl -fsSL https://raw.githubusercontent.com/liandu2024/AnGe-Panel/main/scripts/install-linux.sh | sudo sh -s -- --uninstall
+curl -fsSL https://raw.githubusercontent.com/lanyaojin/Lee-Panel/main/scripts/install-linux.sh | sudo sh -s -- --set-port 8888
+curl -fsSL https://raw.githubusercontent.com/lanyaojin/Lee-Panel/main/scripts/install-linux.sh | sudo sh -s -- --upgrade
+curl -fsSL https://raw.githubusercontent.com/lanyaojin/Lee-Panel/main/scripts/install-linux.sh | sudo sh -s -- --uninstall
 ```
 
 ---
@@ -289,19 +285,19 @@ curl -fsSL https://raw.githubusercontent.com/liandu2024/AnGe-Panel/main/scripts/
 
 Optimized for OpenWrt 21.02–25.x / Snapshot (`opkg` & `apk`), ImmortalWrt, and iStoreOS:
 - Pure-Go `CGO_ENABLED=0` static binary compatible with OpenWrt musl libc;
-- Flash-friendly: logs go to RAM ring buffer (`logread -e ange-panel`) by default with zero local log file writes;
+- Flash-friendly: logs go to RAM ring buffer (`logread -e lee-panel`) by default with zero local log file writes;
 - In-app one-click hot upgrade (**Settings → About**) & graceful `SIGTERM` shutdown with SQLite `WAL checkpoint(TRUNCATE)`.
 
 ```sh
 # One-line install (recommended for OpenWrt 25.x apk and 21.02–24.10 opkg)
-wget -qO /tmp/install-openwrt.sh https://raw.githubusercontent.com/liandu2024/AnGe-Panel/main/scripts/install-openwrt.sh
-sh /tmp/install-openwrt.sh --port 8080 --data-dir /etc/ange-panel
+wget -qO /tmp/install-openwrt.sh https://raw.githubusercontent.com/lanyaojin/Lee-Panel/main/scripts/install-openwrt.sh
+sh /tmp/install-openwrt.sh --port 8080 --data-dir /etc/lee-panel
 
 # Or install .ipk packages from GitHub Releases (OpenWrt 21.02–24.10 opkg)
-opkg install ange-panel_*_*.ipk luci-app-ange-panel_*_all.ipk
+opkg install lee-panel_*_*.ipk luci-app-lee-panel_*_all.ipk
 
-# Change custom port via UCI (or in LuCI under Services -> AnGe-Panel)
-uci set ange-panel.main.port='8080' && uci commit ange-panel && /etc/init.d/ange-panel restart
+# Change custom port via UCI (or in LuCI under Services -> Lee-Panel)
+uci set lee-panel.main.port='8080' && uci commit lee-panel && /etc/init.d/lee-panel restart
 ```
 
 ---
@@ -344,19 +340,15 @@ Open `http://[YOUR_SERVER_IP]:3005` in your browser:
 
 ## 🏖️ Community & Ecosystem
 
-- [Telegram Group](https://t.me/angeworld2024)
-- [AnGe Market (VPS / Residential IP / Accounts)](https://blog.angeworld.cc/market)
-- **OPENDOOR**: [Pay-as-you-go AI API](https://ai.opendoor.sbs)
-- **DownMan**: [High-Speed Downloader](https://downman.sbs)
-- **TOPIP**: [Clean Residential IP](https://topip.sbs)
+- **TeleAI**: [Xing4.1-Preview](https://console.teleai.com.cn) (built-in server-side proxy; the API key is only read from the `TELEAI_API_KEY` environment variable, never stored in the repo or frontend)
 
 ---
 
 ## ❤️ Credits
 
 - Built upon open-source [Sun-Panel v1.3.0](https://github.com/hslr-s/sun-panel) — huge thanks to the original author!
-- Online icon search powered by [igoutu.cn](https://igoutu.cn/icons) and [Iconify](https://iconify.design/).
+- Online icon search powered by [Iconify](https://iconify.design/) (the icon-search backend also calls the igoutu/Icons8 API; the feature is kept, the promotional link is removed).
 
 ---
 
-[![Star History Chart](https://api.star-history.com/svg?repos=liandu2024/AnGe-Panel&type=Date)](https://star-history.com/#liandu2024/AnGe-Panel&Date)
+[![Star History Chart](https://api.star-history.com/svg?repos=lanyaojin/Lee-Panel&type=Date)](https://star-history.com/#lanyaojin/Lee-Panel&Date)

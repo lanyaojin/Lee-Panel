@@ -32,7 +32,7 @@ import (
 )
 
 const (
-	backupFormatTag                    = "ange-panel-backup"
+	backupFormatTag                    = "lee-panel-backup"
 	backupManifestVersion              = 2
 	maxBackupZipUploadBytes            = 256 * 1024 * 1024 // 最大 256MB 压缩包上传
 	maxBackupZipTotalUncompressedBytes = 384 * 1024 * 1024 // 最大 384MB 解压总大小
@@ -1134,7 +1134,7 @@ func (a *ItemIcon) ExportBackupZip(c *gin.Context) {
 	}
 
 	// 4. 写入临时 ZIP 文件并流式返回，避免大壁纸备份占用过高内存
-	tmpFile, err := os.CreateTemp("", "ange-panel-backup-*.zip")
+	tmpFile, err := os.CreateTemp("", "lee-panel-backup-*.zip")
 	if err != nil {
 		apiReturn.Error(c, "Failed to create backup archive")
 		return
@@ -1211,7 +1211,7 @@ func (a *ItemIcon) ExportBackupZip(c *gin.Context) {
 		return
 	}
 
-	downloadName := fmt.Sprintf("AnGePanel-Backup-%s.zip", now.Format("200601021504"))
+	downloadName := fmt.Sprintf("LeePanel-Backup-%s.zip", now.Format("200601021504"))
 	c.Header("Content-Type", "application/zip")
 	c.Header("Content-Disposition", fmt.Sprintf(`attachment; filename="%s"`, downloadName))
 	c.Header("Content-Length", fmt.Sprintf("%d", stat.Size()))
@@ -1328,7 +1328,7 @@ func (a *ItemIcon) ImportBackupZip(c *gin.Context) {
 	}
 
 	// 将上传 ZIP 暂存至临时文件，避免整包驻留内存
-	tmpFile, err := os.CreateTemp("", "ange-panel-import-*.zip")
+	tmpFile, err := os.CreateTemp("", "lee-panel-import-*.zip")
 	if err != nil {
 		apiReturn.Error(c, "Failed to store uploaded archive")
 		return

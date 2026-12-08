@@ -65,7 +65,7 @@ await build({
     emptyOutDir: false,
     lib: {
       entry: resolve(root, 'src/content/bridge.content.ts'),
-      name: 'AnGePanelBridgeContent',
+      name: 'LeePanelBridgeContent',
       formats: ['iife'],
       fileName: () => 'bridge.content.js',
     },
@@ -83,4 +83,4 @@ if (existsSync(publicDir)) {
   cpSync(publicDir, distDir, { recursive: true })
 }
 
-console.log('[AnGe-Panel Extension] Build complete:', distDir)
+console.log('[Lee-Panel Extension] Build complete:', distDir)

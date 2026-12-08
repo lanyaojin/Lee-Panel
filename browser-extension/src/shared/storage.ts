@@ -5,11 +5,11 @@ import type {
   PanelSession,
 } from './types'
 
-const KEY_SESSION = 'ange_panel_session'
-const KEY_LAST_ORIGIN = 'ange_panel_last_origin'
-const KEY_PREFS = 'ange_panel_preferences'
-const KEY_GROUPS_CACHE = 'ange_panel_groups_cache'
-const KEY_UPDATE_CACHE = 'ange_panel_update_cache'
+const KEY_SESSION = 'lee_panel_session'
+const KEY_LAST_ORIGIN = 'lee_panel_last_origin'
+const KEY_PREFS = 'lee_panel_preferences'
+const KEY_GROUPS_CACHE = 'lee_panel_groups_cache'
+const KEY_UPDATE_CACHE = 'lee_panel_update_cache'
 
 export const DEFAULT_PREFERENCES: ExtensionPreferences = {
   theme: 'system',
