@@ -1,6 +1,6 @@
 {
   "name": "ange-panel-browser-extension",
-  "version": "1.0.5",
+  "version": "1.0.6",
   "private": true,
   "type": "module",
   "description": "AnGe-Panel Chrome & Edge browser extension for quick bookmarking and folder-by-folder bookmark syncing",

@@ -21,6 +21,7 @@ import {
   isSupportedPageUrl,
   normalizeNavigationUrl,
 } from '@/shared/url'
+import { isTrustedExtensionDownloadUrl } from '@/shared/update'
 import {
   fetchGroupsWithItems,
   fetchSiteFaviconServer,
@@ -39,7 +40,9 @@ import {
   syncPanelRadiusFromServer,
   syncPanelSettingsFromOpenTab,
   syncPanelSettingsToPreferences,
+  syncPanelUserProfileFromServer,
 } from './session'
+import { checkExtensionUpdate, getValidCachedUpdateInfo } from './updateChecker'
 
 const CTX_ROOT_ID = 'ange-panel-ctx-root'
 const CTX_WEBSITE_ID = 'ange-panel-ctx-website'
@@ -217,6 +220,7 @@ async function dispatchMessage(msg: RuntimeRequest): Promise<unknown> {
         origin: msg.origin,
         token: msg.token,
         username: msg.username,
+        role: msg.role,
         theme: msg.theme,
         language: msg.language,
         globalRadiusEnabled: msg.globalRadiusEnabled,
@@ -247,12 +251,13 @@ async function dispatchMessage(msg: RuntimeRequest): Promise<unknown> {
     }
 
     case 'GET_STATE': {
-      const [session, lastPanelOrigin, preferences] = await Promise.all([
+      const [session, lastPanelOrigin, preferences, updateInfo] = await Promise.all([
         getSession(),
         getLastPanelOrigin(),
         getPreferences(),
+        getValidCachedUpdateInfo(),
       ])
-      return { ok: true, session, lastPanelOrigin, preferences }
+      return { ok: true, session, lastPanelOrigin, preferences, updateInfo }
     }
 
     case 'PROBE_OPEN_TABS': {
@@ -274,6 +279,7 @@ async function dispatchMessage(msg: RuntimeRequest): Promise<unknown> {
         origin: msg.origin,
         token: msg.token,
         username: msg.username,
+        role: msg.role,
         theme: msg.theme,
         language: msg.language,
         globalRadiusEnabled: msg.globalRadiusEnabled,
@@ -317,6 +323,25 @@ async function dispatchMessage(msg: RuntimeRequest): Promise<unknown> {
       return { ok: false }
     }
 
+    case 'CHECK_EXTENSION_UPDATE': {
+      try {
+        const updateInfo = await checkExtensionUpdate(Boolean(msg.force))
+        return { ok: true, updateInfo }
+      }
+      catch (err) {
+        throw new PanelApiError('network', err instanceof Error ? err.message : 'Update check failed')
+      }
+    }
+
+    case 'OPEN_EXTENSION_DOWNLOAD': {
+      const target = (msg.url || '').trim()
+      if (target && isTrustedExtensionDownloadUrl(target)) {
+        await chrome.tabs.create({ url: target })
+        return { ok: true }
+      }
+      return { ok: false }
+    }
+
     case 'FETCH_GROUPS': {
       const groups = await getGroupsWithCache(msg.groupType, Boolean(msg.forceRefresh))
       return { ok: true, groups }
@@ -327,12 +352,13 @@ async function dispatchMessage(msg: RuntimeRequest): Promise<unknown> {
       if (!session)
         return { ok: false }
       try {
-        const [, radius] = await Promise.all([
+        const [, radius, refreshedSession] = await Promise.all([
           syncPanelSettingsFromOpenTab(session.origin),
           syncPanelRadiusFromServer(session),
+          syncPanelUserProfileFromServer(session),
         ])
         const preferences = await getPreferences()
-        return { ok: true, radius, preferences }
+        return { ok: true, radius, preferences, session: refreshedSession }
       }
       catch (err) {
         if (err instanceof PanelApiError && err.kind === 'auth')

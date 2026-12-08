@@ -10,6 +10,8 @@
       "roleRequired": "Please select a role",
       "usernameRequired": "Enter username with at least 4 characters"
     },
+    "multiAccountSwitch": "Multi-account switch",
+    "multiAccountSwitchDesc": "When enabled, multiple accounts can stay signed in on the same browser and switch quickly from the home toolbar, with isolated data per account.",
     "passwordPlaceholder": "Enter password",
     "pblicText": "Public",
     "role": "Role",
@@ -558,6 +560,8 @@
     "useItemUrlTitle": "Fill item URL and fetch site icons"
   },
   "login": {
+    "continueAsPrefix": "Continue as",
+    "continueAsSuffix": "",
     "languageAuto": "System",
     "languagePrefix": "Language: {lang}",
     "loginButton": "Login",
@@ -601,6 +605,8 @@
     "linkSlotNth": "Link {index}",
     "linkSlotSecond": "2nd link",
     "linkSlotThird": "3rd link",
+    "loggedOutAccountToast": "Signed out {name}",
+    "loginNewAccount": "Sign in another account",
     "moveTo": "Move to",
     "movedToGroup": "Moved to \"{name}\"",
     "navCategoryAria": "Navigation category",
@@ -612,6 +618,7 @@
     "openWanUrl": "Open WAN URL",
     "searchNoMatch": "No items matching \"{keyword}\"",
     "skipToContent": "Skip to main content",
+    "switchedAccountToast": "Switched to {name}",
     "themeAuto": "System",
     "themeDark": "Dark",
     "themeLight": "Light",

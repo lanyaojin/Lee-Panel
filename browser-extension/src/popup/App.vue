@@ -5,6 +5,7 @@ import type {
   BookmarkSourceKey,
   DetectedPanelTab,
   ExtensionPreferences,
+  ExtensionUpdateInfo,
   GroupType,
   PanelGroupWithItems,
   PanelSession,
@@ -14,6 +15,7 @@ import type {
 import { resolveLang, translate } from '@/shared/i18n'
 import { applyGlobalRadiusCssVars } from '@/shared/radius'
 import { DEFAULT_PREFERENCES, updatePreferences } from '@/shared/storage'
+import { normalizeVersion } from '@/shared/update'
 import { isSupportedPageUrl } from '@/shared/url'
 import HeaderBar from './components/HeaderBar.vue'
 import QuickAddView from './components/QuickAddView.vue'
@@ -49,6 +51,37 @@ const submitErrorText = ref('')
 const syncing = ref(false)
 const syncResult = ref<SyncImportResult | null>(null)
 const syncError = ref('')
+
+const extensionVersion = ref(readInstalledVersion())
+const updateInfo = ref<ExtensionUpdateInfo | null>(null)
+const checkingUpdate = ref(false)
+const updateCheckFeedback = ref<'idle' | 'latest' | 'error'>('idle')
+let updateFeedbackTimer: number | null = null
+
+function readInstalledVersion(): string {
+  try {
+    return normalizeVersion(chrome.runtime.getManifest?.().version || '')
+  }
+  catch {
+    return ''
+  }
+}
+
+function clearUpdateFeedbackTimer() {
+  if (updateFeedbackTimer !== null) {
+    window.clearTimeout(updateFeedbackTimer)
+    updateFeedbackTimer = null
+  }
+}
+
+function showTemporaryUpdateFeedback(kind: 'latest' | 'error') {
+  clearUpdateFeedbackTimer()
+  updateCheckFeedback.value = kind
+  updateFeedbackTimer = window.setTimeout(() => {
+    updateCheckFeedback.value = 'idle'
+    updateFeedbackTimer = null
+  }, 3500)
+}
 
 const systemDark = ref(
   typeof window !== 'undefined' && window.matchMedia?.('(prefers-color-scheme: dark)').matches,
@@ -177,14 +210,63 @@ async function refreshPanelAppearance() {
     const res = await sendRuntime<{
       ok: boolean
       preferences?: ExtensionPreferences
+      session?: PanelSession
     }>({ type: 'FETCH_PANEL_APPEARANCE' })
-    if (res?.ok && res.preferences) {
-      prefs.value = res.preferences
+    if (res?.ok) {
+      if (res.preferences)
+        prefs.value = res.preferences
+      if (res.session)
+        session.value = res.session
     }
   }
   catch {
     // ignore appearance refresh failure
   }
+}
+
+async function checkForExtensionUpdate(force = false) {
+  if (checkingUpdate.value)
+    return
+  checkingUpdate.value = true
+  if (force) {
+    clearUpdateFeedbackTimer()
+    updateCheckFeedback.value = 'idle'
+  }
+  try {
+    const res = await sendRuntime<{
+      ok: boolean
+      updateInfo?: ExtensionUpdateInfo
+    }>({
+      type: 'CHECK_EXTENSION_UPDATE',
+      force,
+    })
+    if (res?.ok && res.updateInfo) {
+      updateInfo.value = res.updateInfo
+      if (force && !res.updateInfo.hasUpdate) {
+        showTemporaryUpdateFeedback('latest')
+      }
+    }
+    else if (force) {
+      showTemporaryUpdateFeedback('error')
+    }
+  }
+  catch {
+    if (force)
+      showTemporaryUpdateFeedback('error')
+  }
+  finally {
+    checkingUpdate.value = false
+  }
+}
+
+async function handleDownloadUpdate() {
+  const url = updateInfo.value?.downloadUrl?.trim()
+  if (!url)
+    return
+  await sendRuntime({
+    type: 'OPEN_EXTENSION_DOWNLOAD',
+    url,
+  })
 }
 
 async function probeForPanel() {
@@ -223,12 +305,18 @@ async function bootstrap() {
     session: PanelSession | null
     lastPanelOrigin: string
     preferences: ExtensionPreferences
+    updateInfo?: ExtensionUpdateInfo | null
   }>({ type: 'GET_STATE' })
 
   if (state?.preferences)
     prefs.value = state.preferences
+  if (state?.updateInfo)
+    updateInfo.value = state.updateInfo
   lastPanelOrigin.value = state?.lastPanelOrigin || ''
   session.value = state?.session || null
+
+  // 打开弹窗时后台静默自动检查插件新版本（不阻塞主界面加载）
+  void checkForExtensionUpdate(false)
 
   if (!session.value) {
     await probeForPanel()
@@ -435,6 +523,7 @@ async function handleSwitchDetectedPanel(candidate: DetectedPanelTab): Promise<{
     origin: candidate.origin,
     token: candidate.token,
     username: candidate.username,
+    role: candidate.role,
     theme: candidate.theme,
     language: candidate.language,
     globalRadiusEnabled: candidate.globalRadiusEnabled,
@@ -494,19 +583,35 @@ const onStorageChanged = (changes: { [key: string]: chrome.storage.StorageChange
       ...(changes.ange_panel_preferences.newValue as Partial<ExtensionPreferences>),
     }
   }
+  if (changes.ange_panel_update_cache?.newValue) {
+    const nextUpdate = changes.ange_panel_update_cache.newValue as ExtensionUpdateInfo
+    if (normalizeVersion(nextUpdate.currentVersion) === extensionVersion.value) {
+      updateInfo.value = nextUpdate
+    }
+  }
   if (changes.ange_panel_session) {
+    const prev = (changes.ange_panel_session.oldValue as PanelSession | undefined) || null
     const next = (changes.ange_panel_session.newValue as PanelSession | undefined) || null
     session.value = next
     if (next) {
       lastPanelOrigin.value = next.origin
-      groupsReady.value = false
-      void Promise.all([
-        loadGroups('website', true),
-        loadGroups('webpage', true),
-        refreshPanelAppearance(),
-      ]).finally(() => {
-        groupsReady.value = true
-      })
+      // 仅在同一会话内补齐昵称或角色元数据时，无需重复刷新分组与外观，避免触发循环
+      const isSameIdentity = Boolean(
+        prev
+        && prev.origin === next.origin
+        && prev.token === next.token
+        && prev.userId === next.userId,
+      )
+      if (!isSameIdentity) {
+        groupsReady.value = false
+        void Promise.all([
+          loadGroups('website', true),
+          loadGroups('webpage', true),
+          refreshPanelAppearance(),
+        ]).finally(() => {
+          groupsReady.value = true
+        })
+      }
     }
     else {
       groupsReady.value = false
@@ -521,6 +626,7 @@ onMounted(() => {
 })
 
 onBeforeUnmount(() => {
+  clearUpdateFeedbackTimer()
   mq?.removeEventListener('change', onMediaChange)
   chrome.storage.onChanged.removeListener(onStorageChanged)
 })
@@ -532,6 +638,10 @@ onBeforeUnmount(() => {
     <SettingsView
       v-if="viewMode === 'settings'"
       :lang="resolvedLang"
+      :extension-version="extensionVersion"
+      :update-info="updateInfo"
+      :checking-update="checkingUpdate"
+      :update-feedback="updateCheckFeedback"
       :session="session"
       :last-panel-origin="lastPanelOrigin"
       :scan-tabs="handleScanOpenPanels"
@@ -540,6 +650,8 @@ onBeforeUnmount(() => {
       @back="viewMode = 'quick-add'"
       @open-panel="handleOpenPanel"
       @disconnect="handleDisconnect"
+      @check-update="checkForExtensionUpdate(true)"
+      @download-update="handleDownloadUpdate"
     />
 
     <!-- 未连接等待自动配对态 -->
@@ -548,6 +660,7 @@ onBeforeUnmount(() => {
         :session="null"
         :effective-dark="effectiveDark"
         :lang="resolvedLang"
+        :update-info="updateInfo"
         @open-settings="viewMode = 'settings'"
       />
       <AwaitConnectView
@@ -581,6 +694,7 @@ onBeforeUnmount(() => {
         :session="session"
         :effective-dark="effectiveDark"
         :lang="resolvedLang"
+        :update-info="updateInfo"
         @open-sync="handleOpenSync"
         @open-settings="viewMode = 'settings'"
         @open-panel="handleOpenPanel"

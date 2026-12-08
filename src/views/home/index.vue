@@ -8,7 +8,8 @@ import { Clock, SearchBox } from '@/components/deskModule'
 import { SvgIcon } from '@/components/common'
 import { deletes, edit, getListWithGroups, saveSortBatch } from '@/api/panel/itemIcon'
 import { edit as editGroupApi, saveSort as saveGroupSortApi } from '@/api/panel/itemIconGroup'
-import { copyToClipboard, isImeComposing, isSafeNavigationUrl, resetMobileViewportScale, sanitizeFooterHtml, setTitle, toSafeCssUrl, updateLocalUserInfo } from '@/utils/cmn'
+import { copyToClipboard, getAccountAvatarInitial, getAccountDisplayName, isImeComposing, isSafeNavigationUrl, logoutAccountSession, resetMobileViewportScale, sanitizeFooterHtml, setTitle, switchToSavedAccount, toSafeCssUrl, updateLocalUserInfo } from '@/utils/cmn'
+import { consumePendingSessionToast } from '@/utils/authCache'
 import { renderLanguageOptionIcon } from '@/utils/choiceIcons'
 import { languageOptions } from '@/utils/defaultData'
 import { computeGroupsMaxLinkCount, getItemExtraUrls, itemHasLinkSlot, resolveLinkSlotLabel } from '@/utils/linkSlots'
@@ -192,6 +193,10 @@ const mobileToolsOverlayRef = ref<HTMLElement | null>(null)
 const mobileThemeDropdownShow = ref(false)
 const mobileLanguageDropdownShow = ref(false)
 const mobileNetworkDropdownShow = ref(false)
+const mobileAccountDropdownShow = ref(false)
+const desktopAccountDropdownShow = ref(false)
+const loggingOutAccountKeys = ref<Set<string>>(new Set())
+const avatarImageFailed = ref(false)
 const activeLinkSlot = ref<ActiveLinkSlot>(loadSavedLinkSlot())
 const maxLinkCountByType = ref<{ website: number; webpage: number }>({ website: 1, webpage: 1 })
 const linkCountProbedByType = ref<{ website: boolean; webpage: boolean }>({ website: false, webpage: false })
@@ -372,7 +377,7 @@ function isMobileOverlayOpen(): boolean {
 }
 
 function hasOpenMobileSecondaryMenu(): boolean {
-  if (isMobileToolsOpen() && (mobileThemeDropdownShow.value || mobileLanguageDropdownShow.value || mobileNetworkDropdownShow.value))
+  if (isMobileToolsOpen() && (mobileThemeDropdownShow.value || mobileLanguageDropdownShow.value || mobileNetworkDropdownShow.value || mobileAccountDropdownShow.value))
     return true
   if (isMobileSearchOpen() && Boolean(mobileSearchBoxRef.value?.hasOpenPopover?.()))
     return true
@@ -405,6 +410,7 @@ function closeMobileSecondaryMenus() {
   mobileThemeDropdownShow.value = false
   mobileLanguageDropdownShow.value = false
   mobileNetworkDropdownShow.value = false
+  mobileAccountDropdownShow.value = false
   mobileSearchBoxRef.value?.closePopover?.()
 }
 
@@ -973,7 +979,8 @@ function updateIsMobile() {
 function openMobileSearch() {
   suppressMobileSearchOutsideClickUntil = 0
   resetMobileSearchOutsideTouch()
-  mobileToolsExpanded.value = false
+  if (mobileToolsExpanded.value)
+    closeMobileTools()
   mobileSearchExpanded.value = true
   nextTick(() => {
     mobileSearchBoxRef.value?.focus?.()
@@ -999,6 +1006,7 @@ function openMobileTools() {
   mobileThemeDropdownShow.value = false
   mobileLanguageDropdownShow.value = false
   mobileNetworkDropdownShow.value = false
+  mobileAccountDropdownShow.value = false
   mobileToolsExpanded.value = true
 }
 
@@ -1007,6 +1015,7 @@ function closeMobileTools() {
   mobileThemeDropdownShow.value = false
   mobileLanguageDropdownShow.value = false
   mobileNetworkDropdownShow.value = false
+  mobileAccountDropdownShow.value = false
   mobileToolsExpanded.value = false
 }
 
@@ -1015,6 +1024,7 @@ function handleMobileThemeDropdownUpdate(show: boolean) {
   if (show) {
     mobileLanguageDropdownShow.value = false
     mobileNetworkDropdownShow.value = false
+    mobileAccountDropdownShow.value = false
   }
 }
 
@@ -1023,6 +1033,7 @@ function handleMobileLanguageDropdownUpdate(show: boolean) {
   if (show) {
     mobileThemeDropdownShow.value = false
     mobileNetworkDropdownShow.value = false
+    mobileAccountDropdownShow.value = false
   }
 }
 
@@ -1033,6 +1044,220 @@ function handleMobileNetworkDropdownUpdate(show: boolean) {
   if (show) {
     mobileThemeDropdownShow.value = false
     mobileLanguageDropdownShow.value = false
+    mobileAccountDropdownShow.value = false
+  }
+}
+
+function handleMobileAccountDropdownUpdate(show: boolean) {
+  mobileAccountDropdownShow.value = show
+  if (show) {
+    mobileThemeDropdownShow.value = false
+    mobileLanguageDropdownShow.value = false
+    mobileNetworkDropdownShow.value = false
+  }
+}
+
+const showMultiAccountMenu = computed(() =>
+  Boolean(isLoggedIn.value && authStore.multiAccountSwitch),
+)
+
+const currentAccountAvatarSrc = computed(() => {
+  if (avatarImageFailed.value)
+    return ''
+  const src = (authStore.userInfo?.headImage || '').trim()
+  return src && isSafeNavigationUrl(src) ? src : ''
+})
+
+const currentAccountInitial = computed(() => getAccountAvatarInitial(authStore.userInfo))
+const currentAccountDisplayName = computed(() => getAccountDisplayName(authStore.userInfo))
+
+watch(
+  () => authStore.userInfo?.headImage,
+  () => {
+    avatarImageFailed.value = false
+  },
+)
+
+watch(
+  showMultiAccountMenu,
+  (visible) => {
+    if (!visible) {
+      desktopAccountDropdownShow.value = false
+      mobileAccountDropdownShow.value = false
+    }
+  },
+)
+
+const orderedSavedAccounts = computed(() => {
+  const current = authStore.currentAccount
+  const currentKey = current?.key || ''
+  const baseList = authStore.accounts
+  const hasCurrent = Boolean(current && baseList.some(acc => acc.key === currentKey || acc.token === current.token))
+  const list = current && !hasCurrent ? [current, ...baseList] : baseList
+  const currentList = list.filter(acc => acc.key === currentKey || (current && acc.token === current.token))
+  const otherList = list.filter(acc => acc.key !== currentKey && (!current || acc.token !== current.token))
+  return [...currentList, ...otherList]
+})
+
+function renderLogoutChevronSvg() {
+  return h(
+    'svg',
+    {
+      'viewBox': '0 0 12 12',
+      'fill': 'none',
+      'stroke': 'currentColor',
+      'stroke-width': '1.8',
+      'stroke-linecap': 'round',
+      'stroke-linejoin': 'round',
+      'class': 'sp-account-logout-chevron',
+      'aria-hidden': 'true',
+    },
+    [h('path', { d: 'M4.25 2.5L7.75 6L4.25 9.5' })],
+  )
+}
+
+async function handleLogoutAccountFromDropdown(accountKey: string) {
+  if (loggingOutAccountKeys.value.has(accountKey))
+    return
+  const nextBusy = new Set(loggingOutAccountKeys.value)
+  nextBusy.add(accountKey)
+  loggingOutAccountKeys.value = nextBusy
+  try {
+    const res = await logoutAccountSession(accountKey)
+    if (res.wasActive) {
+      desktopAccountDropdownShow.value = false
+      mobileAccountDropdownShow.value = false
+      if (mobileToolsExpanded.value)
+        closeMobileTools()
+      if (!res.reloaded) {
+        if (res.nextAction === 'switched' && res.nextAccountName)
+          ms.success(t('panelHome.switchedAccountToast', { name: res.nextAccountName }))
+        else
+          ms.success(t('settingUserInfo.logoutSuccess'))
+      }
+    }
+    else if (res.removed) {
+      ms.success(t('panelHome.loggedOutAccountToast', { name: res.removedName }))
+    }
+  }
+  finally {
+    const cleaned = new Set(loggingOutAccountKeys.value)
+    cleaned.delete(accountKey)
+    loggingOutAccountKeys.value = cleaned
+  }
+}
+
+const accountDropdownOptions = computed<DropdownOption[]>(() => {
+  const currentKey = authStore.currentAccount?.key || ''
+  const options: DropdownOption[] = orderedSavedAccounts.value.map((acc) => {
+    const isCurrent = acc.key === currentKey
+    const displayName = getAccountDisplayName(acc.userInfo)
+    const isAdmin = acc.userInfo?.role === 1
+    const roleText = typeof acc.userInfo?.role === 'number'
+      ? (isAdmin ? t('common.role.admin') : t('common.role.regularUser'))
+      : ''
+    const isBusy = loggingOutAccountKeys.value.has(acc.key)
+
+    return {
+      key: `account:${acc.key}`,
+      props: { class: 'sp-account-menu-option' },
+      label: () =>
+        h(
+          'div',
+          {
+            class: ['sp-account-menu-row', { 'is-active': isCurrent }],
+          },
+          [
+            h(
+              'span',
+              { class: 'sp-account-check-slot', 'aria-hidden': 'true' },
+              isCurrent ? [renderCheckSvg(14)] : [],
+            ),
+            h('span', { class: 'sp-account-name', title: displayName }, displayName),
+            roleText
+              ? h(
+                'span',
+                { class: ['sp-account-role-pill', { 'is-admin': isAdmin }] },
+                roleText,
+              )
+              : null,
+            h(
+              'button',
+              {
+                'type': 'button',
+                'class': 'sp-account-logout-btn',
+                'disabled': isBusy,
+                'aria-label': t('settingUserInfo.logout'),
+                'onMousedown': (e: MouseEvent) => e.stopPropagation(),
+                onClick: (e: MouseEvent) => {
+                  e.preventDefault()
+                  e.stopPropagation()
+                  void handleLogoutAccountFromDropdown(acc.key)
+                },
+              },
+              [
+                h('span', t('settingUserInfo.logoutShort')),
+                renderLogoutChevronSvg(),
+              ],
+            ),
+          ],
+        ),
+    }
+  })
+
+  options.push(
+    { type: 'divider', key: 'account-divider-1' },
+    {
+      key: 'action:login-new',
+      props: { class: 'sp-account-menu-option' },
+      label: () =>
+        h('div', { class: 'sp-account-action-row' }, [
+          h('span', { class: 'sp-account-check-slot', 'aria-hidden': 'true' }, [
+            h(SvgIcon, { icon: 'lucide:user-plus', style: 'font-size: 14px; opacity: 0.85;' }),
+          ]),
+          h('span', t('panelHome.loginNewAccount')),
+        ]),
+    },
+    { type: 'divider', key: 'account-divider-2' },
+    {
+      key: 'action:settings',
+      props: { class: 'sp-account-menu-option' },
+      label: () =>
+        h('div', { class: 'sp-account-action-row' }, [
+          h('span', { class: 'sp-account-check-slot', 'aria-hidden': 'true' }, [
+            h(SvgIcon, { icon: 'lucide:sliders-horizontal', style: 'font-size: 14px; opacity: 0.85;' }),
+          ]),
+          h('span', t('appLauncher.title')),
+        ]),
+    },
+  )
+
+  return options
+})
+
+function handleSelectAccountDropdown(key: string | number) {
+  desktopAccountDropdownShow.value = false
+  mobileAccountDropdownShow.value = false
+  const k = String(key)
+  if (k === 'action:login-new') {
+    handleGoToLoginFromToolbar()
+    return
+  }
+  if (k === 'action:settings') {
+    handleOpenSettingsFromToolbar()
+    return
+  }
+  if (k.startsWith('account:')) {
+    const accountKey = k.slice('account:'.length)
+    const currentKey = authStore.currentAccount?.key || ''
+    if (!accountKey || accountKey === currentKey)
+      return
+    // 目标账号或当前账号正处于退出异步流程中时禁止切号，避免并发竞态
+    if (loggingOutAccountKeys.value.has(accountKey) || (currentKey && loggingOutAccountKeys.value.has(currentKey)))
+      return
+    if (mobileToolsExpanded.value)
+      closeMobileTools()
+    switchToSavedAccount(accountKey)
   }
 }
 
@@ -2590,6 +2815,9 @@ onMounted(() => {
   getList()
   panelState.updatePanelConfigByCloud()
   setTitle()
+  const pendingToast = consumePendingSessionToast()
+  if (pendingToast)
+    ms.success(t(pendingToast.key, pendingToast.params || {}))
 })
 
 onUnmounted(() => {
@@ -2922,8 +3150,44 @@ onUnmounted(() => {
                   </button>
                 </NDropdown>
 
+                <NDropdown
+                  v-if="showMultiAccountMenu"
+                  v-model:show="desktopAccountDropdownShow"
+                  trigger="click"
+                  placement="bottom-end"
+                  :options="accountDropdownOptions"
+                  @select="handleSelectAccountDropdown"
+                >
+                  <button
+                    type="button"
+                    class="sp-tool-btn sp-theme-trigger sp-account-trigger"
+                    :title="currentAccountDisplayName"
+                    :aria-label="currentAccountDisplayName"
+                  >
+                    <span class="sp-account-avatar-dot" aria-hidden="true">
+                      <img
+                        v-if="currentAccountAvatarSrc"
+                        :src="currentAccountAvatarSrc"
+                        alt=""
+                        class="sp-account-avatar-img"
+                        @error="avatarImageFailed = true"
+                      >
+                      <span v-else class="sp-account-avatar-initial">{{ currentAccountInitial }}</span>
+                    </span>
+                    <svg
+                      viewBox="0 0 16 16"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="1.6"
+                      class="w-3 h-3 opacity-60 shrink-0"
+                    >
+                      <path d="M4.5 6.5 8 10l3.5-3.5" stroke-linecap="round" stroke-linejoin="round" />
+                    </svg>
+                  </button>
+                </NDropdown>
+
                 <button
-                  v-if="isLoggedIn"
+                  v-else-if="isLoggedIn"
                   type="button"
                   class="sp-tool-btn"
                   :title="$t('appLauncher.title')"
@@ -3208,8 +3472,45 @@ onUnmounted(() => {
                     </button>
                   </NDropdown>
 
+                  <NDropdown
+                    v-if="showMultiAccountMenu"
+                    :show="mobileAccountDropdownShow"
+                    trigger="click"
+                    placement="bottom-end"
+                    :options="accountDropdownOptions"
+                    @update:show="handleMobileAccountDropdownUpdate"
+                    @select="handleSelectAccountDropdown"
+                  >
+                    <button
+                      type="button"
+                      class="sp-tool-btn sp-theme-trigger sp-account-trigger"
+                      :title="currentAccountDisplayName"
+                      :aria-label="currentAccountDisplayName"
+                    >
+                      <span class="sp-account-avatar-dot" aria-hidden="true">
+                        <img
+                          v-if="currentAccountAvatarSrc"
+                          :src="currentAccountAvatarSrc"
+                          alt=""
+                          class="sp-account-avatar-img"
+                          @error="avatarImageFailed = true"
+                        >
+                        <span v-else class="sp-account-avatar-initial">{{ currentAccountInitial }}</span>
+                      </span>
+                      <svg
+                        viewBox="0 0 16 16"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="1.6"
+                        class="w-3 h-3 opacity-60 shrink-0"
+                      >
+                        <path d="M4.5 6.5 8 10l3.5-3.5" stroke-linecap="round" stroke-linejoin="round" />
+                      </svg>
+                    </button>
+                  </NDropdown>
+
                   <button
-                    v-if="isLoggedIn"
+                    v-else-if="isLoggedIn"
                     type="button"
                     class="sp-tool-btn"
                     :title="$t('appLauncher.title')"
@@ -5089,6 +5390,45 @@ onUnmounted(() => {
   gap: 4px;
 }
 
+.sp-account-trigger {
+  gap: 2px;
+}
+
+.sp-account-avatar-dot {
+  width: 20px;
+  height: 20px;
+  border-radius: 999px;
+  overflow: hidden;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  background-color: transparent;
+  color: #18181b;
+  flex-shrink: 0;
+}
+
+:global(.dark) .sp-account-avatar-dot {
+  background-color: transparent;
+  color: #f4f4f5;
+}
+
+.sp-account-avatar-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.sp-account-avatar-initial {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1;
+}
+
 :global(.sp-network-icon-wrap) {
   position: relative;
   display: inline-flex;
@@ -5299,6 +5639,127 @@ onUnmounted(() => {
 
 :global(.sp-network-menu-row) {
   gap: 10px;
+}
+
+:global(.n-dropdown-menu .n-dropdown-option .n-dropdown-option-body.sp-account-menu-option .n-dropdown-option-body__label) {
+  display: flex !important;
+  align-items: center !important;
+  flex: 1 1 auto !important;
+  min-width: 0 !important;
+}
+
+:global(.n-dropdown-menu .n-dropdown-option .n-dropdown-option-body.sp-account-menu-option .n-dropdown-option-body__suffix) {
+  display: none !important;
+  width: 0 !important;
+  min-width: 0 !important;
+  padding: 0 !important;
+}
+
+:global(.sp-account-menu-row),
+:global(.sp-account-action-row) {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-width: 224px;
+  padding-right: 10px;
+  box-sizing: border-box;
+}
+
+:global(.sp-account-menu-row.is-active .sp-account-name) {
+  color: var(--sp-accent);
+  font-weight: 600;
+}
+
+:global(.sp-account-menu-row.is-active .sp-account-check-slot) {
+  color: var(--sp-accent);
+}
+
+:global(.sp-account-check-slot) {
+  width: 16px;
+  height: 16px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+:global(.sp-account-name) {
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 120px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+:global(.sp-account-role-pill) {
+  display: inline-flex;
+  align-items: center;
+  height: 18px;
+  padding: 0 6px;
+  border-radius: var(--sp-ui-radius-pill, 999px);
+  background-color: var(--sp-subtle);
+  color: var(--sp-ink-secondary);
+  font-size: 10.5px;
+  font-weight: 500;
+  line-height: 1;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+:global(.sp-account-role-pill.is-admin) {
+  background-color: var(--sp-accent-tint);
+  color: var(--sp-accent);
+}
+
+:global(.sp-account-logout-btn) {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  height: 24px;
+  padding: 0 2px 0 12px;
+  border: none;
+  border-radius: 0;
+  background: transparent;
+  color: var(--sp-ink-secondary);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: color var(--sp-dur-fast) var(--sp-ease);
+}
+
+:global(.sp-account-logout-btn:hover:not(:disabled)) {
+  background: transparent;
+  color: #c83232;
+}
+
+:global(.dark .sp-account-logout-btn:hover:not(:disabled)) {
+  background: transparent;
+  color: #f87171;
+}
+
+:global(.sp-account-logout-btn:disabled) {
+  opacity: 0.45;
+  cursor: wait;
+}
+
+:global(.sp-account-logout-chevron) {
+  width: 11px;
+  height: 11px;
+  flex-shrink: 0;
+  opacity: 0.75;
+  transition: transform var(--sp-dur-fast) var(--sp-ease),
+              opacity var(--sp-dur-fast) var(--sp-ease);
+}
+
+:global(.sp-account-logout-btn:hover:not(:disabled) .sp-account-logout-chevron) {
+  transform: translateX(1.5px);
+  opacity: 1;
 }
 
 :global(.n-dropdown-menu .n-dropdown-option .n-dropdown-option-body.sp-menu-link-option .n-dropdown-option-body__label) {

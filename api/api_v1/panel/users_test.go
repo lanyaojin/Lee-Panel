@@ -5,9 +5,11 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"sun-panel/api/api_v1/middleware"
 	"sun-panel/global"
 	"sun-panel/lib/cache"
 	"sun-panel/lib/cmn"
+	"sun-panel/lib/cmn/systemSetting"
 	"sun-panel/models"
 	"testing"
 	"time"
@@ -276,5 +278,132 @@ func TestUsersDeleteAndRecreateSameUsername(t *testing.T) {
 		"role":     2,
 	}); code != 0 {
 		t.Fatalf("update username over legacy soft-deleted user failed: code=%d msg=%s", code, msg)
+	}
+}
+
+func TestUsersMultiAccountSwitchGetAndSet(t *testing.T) {
+	db, _ := setupPanelTestEnv(t)
+	if err := db.AutoMigrate(&models.SystemSetting{}); err != nil {
+		t.Fatalf("automigrate system_setting failed: %v", err)
+	}
+
+	prevModelsDB := models.Db
+	prevSetting := global.SystemSetting
+	models.Db = db
+	global.SystemSetting = &systemSetting.SystemSettingCache{
+		Cache: cache.NewGoCache[interface{}](time.Hour, time.Minute),
+	}
+	t.Cleanup(func() {
+		models.Db = prevModelsDB
+		global.SystemSetting = prevSetting
+	})
+
+	admin := models.User{
+		Username: "admin_multi",
+		Password: cmn.PasswordEncryption("123456"),
+		Name:     "Admin",
+		Status:   1,
+		Role:     1,
+	}
+	if err := db.Create(&admin).Error; err != nil {
+		t.Fatalf("create admin failed: %v", err)
+	}
+
+	r := newTestRouterWithUser(admin)
+	api := UsersApi{}
+	r.POST("/users/getMultiAccountSwitch", middleware.AdminInterceptor, api.GetMultiAccountSwitch)
+	r.POST("/users/setMultiAccountSwitch", middleware.AdminInterceptor, api.SetMultiAccountSwitch)
+
+	readFlag := func() bool {
+		w := httptest.NewRecorder()
+		req := httptest.NewRequest(http.MethodPost, "/users/getMultiAccountSwitch", bytes.NewReader([]byte(`{}`)))
+		req.Header.Set("Content-Type", "application/json")
+		r.ServeHTTP(w, req)
+		var resp struct {
+			Code int `json:"code"`
+			Data struct {
+				Enabled bool `json:"enabled"`
+			} `json:"data"`
+		}
+		if err := json.Unmarshal(w.Body.Bytes(), &resp); err != nil || resp.Code != 0 {
+			t.Fatalf("unexpected getMultiAccountSwitch response: %s", w.Body.String())
+		}
+		return resp.Data.Enabled
+	}
+
+	writeFlag := func(enabled bool) {
+		raw, _ := json.Marshal(map[string]any{"enabled": enabled})
+		w := httptest.NewRecorder()
+		req := httptest.NewRequest(http.MethodPost, "/users/setMultiAccountSwitch", bytes.NewReader(raw))
+		req.Header.Set("Content-Type", "application/json")
+		r.ServeHTTP(w, req)
+		var resp struct {
+			Code int `json:"code"`
+			Data struct {
+				Enabled bool `json:"enabled"`
+			} `json:"data"`
+		}
+		if err := json.Unmarshal(w.Body.Bytes(), &resp); err != nil || resp.Code != 0 || resp.Data.Enabled != enabled {
+			t.Fatalf("unexpected setMultiAccountSwitch(%v) response: %s", enabled, w.Body.String())
+		}
+	}
+
+	// 默认关闭
+	if readFlag() {
+		t.Fatalf("expected multiAccountSwitch default false")
+	}
+
+	// 开启并持久化读回
+	writeFlag(true)
+	if !readFlag() {
+		t.Fatalf("expected multiAccountSwitch true after enabling")
+	}
+
+	// 缺少 enabled 字段必须拒绝，不得静默关闭已开启的开关
+	wMissing := httptest.NewRecorder()
+	reqMissing := httptest.NewRequest(http.MethodPost, "/users/setMultiAccountSwitch", bytes.NewReader([]byte(`{}`)))
+	reqMissing.Header.Set("Content-Type", "application/json")
+	r.ServeHTTP(wMissing, reqMissing)
+	var missingResp struct {
+		Code int `json:"code"`
+	}
+	if err := json.Unmarshal(wMissing.Body.Bytes(), &missingResp); err != nil || missingResp.Code == 0 {
+		t.Fatalf("expected missing enabled payload to be rejected, got: %s", wMissing.Body.String())
+	}
+	if !readFlag() {
+		t.Fatalf("expected multiAccountSwitch to remain true after rejected missing-field request")
+	}
+
+	// 非管理员访问必须被 AdminInterceptor 拦截返回 1005
+	regular := models.User{
+		Username: "regular_multi",
+		Password: cmn.PasswordEncryption("123456"),
+		Name:     "Regular",
+		Status:   1,
+		Role:     2,
+	}
+	if err := db.Create(&regular).Error; err != nil {
+		t.Fatalf("create regular user failed: %v", err)
+	}
+	rReg := newTestRouterWithUser(regular)
+	rReg.POST("/users/getMultiAccountSwitch", middleware.AdminInterceptor, api.GetMultiAccountSwitch)
+	rReg.POST("/users/setMultiAccountSwitch", middleware.AdminInterceptor, api.SetMultiAccountSwitch)
+	for _, endpoint := range []string{"/users/getMultiAccountSwitch", "/users/setMultiAccountSwitch"} {
+		wReg := httptest.NewRecorder()
+		reqReg := httptest.NewRequest(http.MethodPost, endpoint, bytes.NewReader([]byte(`{"enabled":false}`)))
+		reqReg.Header.Set("Content-Type", "application/json")
+		rReg.ServeHTTP(wReg, reqReg)
+		var regResp struct {
+			Code int `json:"code"`
+		}
+		if err := json.Unmarshal(wReg.Body.Bytes(), &regResp); err != nil || regResp.Code != 1005 {
+			t.Fatalf("expected 1005 for regular user on %s, got: %s", endpoint, wReg.Body.String())
+		}
+	}
+
+	// 再次关闭
+	writeFlag(false)
+	if readFlag() {
+		t.Fatalf("expected multiAccountSwitch false after disabling")
 	}
 }

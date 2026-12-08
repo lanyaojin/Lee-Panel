@@ -10,6 +10,8 @@
       "roleRequired": "请选择角色",
       "usernameRequired": "请输入账号，至少4个字符"
     },
+    "multiAccountSwitch": "多账号切换",
+    "multiAccountSwitchDesc": "开启多账号切换后，同一浏览器可保持多个账号登录并在首页顶栏快速切换，各账号数据相互独立。",
     "passwordPlaceholder": "请输入密码",
     "pblicText": "公开",
     "role": "角色",
@@ -558,6 +560,8 @@
     "useItemUrlTitle": "将上方项目地址填入并获取站点图标"
   },
   "login": {
+    "continueAsPrefix": "以",
+    "continueAsSuffix": "访问",
     "languageAuto": "跟随系统",
     "languagePrefix": "语言：{lang}",
     "loginButton": "登录",
@@ -601,6 +605,8 @@
     "linkSlotNth": "第 {index} 链接",
     "linkSlotSecond": "第 2 链接",
     "linkSlotThird": "第 3 链接",
+    "loggedOutAccountToast": "已退出 {name}",
+    "loginNewAccount": "登录新账号",
     "moveTo": "移动到",
     "movedToGroup": "已移至「{name}」",
     "navCategoryAria": "导航分类",
@@ -612,6 +618,7 @@
     "openWanUrl": "打开公网地址",
     "searchNoMatch": "未找到包含「{keyword}」的条目",
     "skipToContent": "跳至主内容",
+    "switchedAccountToast": "已切换至 {name}",
     "themeAuto": "跟随系统",
     "themeDark": "暗色",
     "themeLight": "亮色",

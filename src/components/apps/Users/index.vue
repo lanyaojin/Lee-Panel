@@ -1,9 +1,9 @@
 <script lang="ts" setup>
-import { computed, h, onMounted, reactive, ref } from 'vue'
+import { computed, h, onMounted, reactive, ref, watch } from 'vue'
 import { NButton, NDataTable, NInput, NSwitch, NTag, useDialog, useMessage } from 'naive-ui'
 import type { DataTableColumns } from 'naive-ui'
 import EditUser from './EditUser/index.vue'
-import { getPublicVisitUser, setPublicVisitUser, deletes as usersDeletes, getList as usersGetList } from '@/api/panel/users'
+import { getMultiAccountSwitch, getPublicVisitUser, setMultiAccountSwitch, setPublicVisitUser, deletes as usersDeletes, getList as usersGetList } from '@/api/panel/users'
 import { AppPagination, SvgIcon } from '@/components/common'
 import { useAuthStore } from '@/store'
 import { isImeComposing } from '@/utils/cmn'
@@ -20,8 +20,48 @@ const editUserUserInfo = ref<User.Info>()
 const dialog = useDialog()
 const publicVisitUserId = ref<number | null>(null)
 const togglingPublicUserId = ref<number | null>(null)
+const multiAccountSwitch = ref<boolean>(authStore.multiAccountSwitch)
+const togglingMultiAccount = ref<boolean>(false)
+let publicVisitMutationVer = 0
+let multiAccountSwitchMutationVer = 0
+
+watch(
+  () => authStore.multiAccountSwitch,
+  (val) => {
+    if (!togglingMultiAccount.value)
+      multiAccountSwitch.value = val
+  },
+)
 const totalAdminCount = ref<number | null>(null)
 const userList = ref<User.Info[]>([])
+
+async function handleToggleMultiAccountSwitch(nextEnabled: boolean) {
+  if (togglingMultiAccount.value || multiAccountSwitch.value === nextEnabled)
+    return
+  multiAccountSwitchMutationVer += 1
+  const prev = multiAccountSwitch.value
+  multiAccountSwitch.value = nextEnabled
+  togglingMultiAccount.value = true
+  try {
+    const res = await setMultiAccountSwitch(nextEnabled)
+    if (res.code === 0) {
+      authStore.setMultiAccountSwitch(nextEnabled)
+      message.success(t('common.success'))
+    }
+    else {
+      multiAccountSwitch.value = prev
+      if (!isApiErrorNotified(res))
+        message.error(res.msg || t('common.failed'))
+    }
+  }
+  catch {
+    multiAccountSwitch.value = prev
+    message.error(t('common.failed'))
+  }
+  finally {
+    togglingMultiAccount.value = false
+  }
+}
 
 function isLastAdmin(row: User.Info): boolean {
   if (row.role !== AdminAuthRole.admin)
@@ -39,6 +79,7 @@ async function handleTogglePublicVisit(row: User.Info, nextPublic: boolean) {
   if (isCurrentlyPublic === nextPublic)
     return
 
+  publicVisitMutationVer += 1
   const prevPublicUserId = publicVisitUserId.value
   // 互斥切换：全站仅允许公开一个账号，打开新账号时另一个自动关闭
   publicVisitUserId.value = nextPublic ? rowId : null
@@ -46,6 +87,7 @@ async function handleTogglePublicVisit(row: User.Info, nextPublic: boolean) {
   try {
     const res = await setPublicVisitUser(nextPublic ? rowId : null)
     if (res.code === 0) {
+      authStore.setPublicVisitEnabled(Boolean(nextPublic && (row.status === undefined || row.status === 1)))
       message.success(t('common.success'))
     }
     else {
@@ -283,8 +325,11 @@ async function getList(page: number | null) {
 async function deletes(ids: number[]) {
   const res = await usersDeletes(ids)
   if (res.code === 0) {
-    if (publicVisitUserId.value && ids.includes(publicVisitUserId.value))
+    if (publicVisitUserId.value && ids.includes(publicVisitUserId.value)) {
+      publicVisitMutationVer += 1
       publicVisitUserId.value = null
+      authStore.setPublicVisitEnabled(false)
+    }
     message.success(t('common.deleteSuccess'))
     getList(null)
   }
@@ -294,10 +339,28 @@ async function deletes(ids: number[]) {
 }
 
 onMounted(() => {
+  const initPublicVer = publicVisitMutationVer
+  const initMultiVer = multiAccountSwitchMutationVer
   getPublicVisitUser<User.Info>().then(({ code, data }) => {
-    if (code === 0)
+    if (initPublicVer !== publicVisitMutationVer)
+      return
+    if (code === 0) {
       publicVisitUserId.value = data?.id || null
-  })
+      authStore.setPublicVisitEnabled(Boolean(data?.id && (data.status === undefined || data.status === 1)))
+    }
+    else if (code === 1202) {
+      publicVisitUserId.value = null
+      authStore.setPublicVisitEnabled(false)
+    }
+  }).catch(() => {})
+  getMultiAccountSwitch().then(({ code, data }) => {
+    if (initMultiVer !== multiAccountSwitchMutationVer || togglingMultiAccount.value)
+      return
+    if (code === 0 && typeof data?.enabled === 'boolean') {
+      multiAccountSwitch.value = data.enabled
+      authStore.setMultiAccountSwitch(data.enabled)
+    }
+  }).catch(() => {})
   getList(1)
 })
 </script>
@@ -309,19 +372,32 @@ onMounted(() => {
     </div>
 
     <div class="sp-users-toolbar">
-      <div class="flex items-center gap-2 flex-1 max-w-[300px]">
-        <NInput
-          v-model:value="keyword"
-          size="small"
-          clearable
-          :input-props="{ type: 'search', enterkeyhint: 'search', autocorrect: 'off', autocapitalize: 'none', spellcheck: false }"
-          :placeholder="$t('adminSettingUsers.searchPlaceholder')"
-          @keydown.enter="handleSearchEnter"
-          @clear="handleSearch"
-        />
-        <NButton size="small" secondary @click="handleSearch">
-          {{ $t('common.search') }}
-        </NButton>
+      <div class="sp-users-toolbar-left">
+        <div class="flex items-center gap-2 flex-1 max-w-[300px]">
+          <NInput
+            v-model:value="keyword"
+            size="small"
+            clearable
+            :input-props="{ type: 'search', enterkeyhint: 'search', autocorrect: 'off', autocapitalize: 'none', spellcheck: false }"
+            :placeholder="$t('adminSettingUsers.searchPlaceholder')"
+            @keydown.enter="handleSearchEnter"
+            @clear="handleSearch"
+          />
+          <NButton size="small" secondary @click="handleSearch">
+            {{ $t('common.search') }}
+          </NButton>
+        </div>
+
+        <div class="sp-users-multi-switch">
+          <span class="sp-users-multi-switch-label">{{ $t('adminSettingUsers.multiAccountSwitch') }}</span>
+          <NSwitch
+            :value="multiAccountSwitch"
+            size="small"
+            :loading="togglingMultiAccount"
+            :aria-label="$t('adminSettingUsers.multiAccountSwitch')"
+            @update:value="handleToggleMultiAccountSwitch"
+          />
+        </div>
       </div>
 
       <NButton type="primary" size="small" @click="handleAdd">
@@ -332,14 +408,21 @@ onMounted(() => {
       </NButton>
     </div>
 
-    <NDataTable
-      :columns="columns"
-      :data="userList"
-      :pagination="false"
-      :bordered="false"
-      :loading="tableIsLoading"
-      :remote="true"
-    />
+    <div class="sp-users-list-section">
+      <div class="sp-users-switch-desc">
+        {{ $t('adminSettingUsers.multiAccountSwitchDesc') }}
+      </div>
+      <div class="sp-users-table-card">
+        <NDataTable
+          :columns="columns"
+          :data="userList"
+          :pagination="false"
+          :bordered="false"
+          :loading="tableIsLoading"
+          :remote="true"
+        />
+      </div>
+    </div>
 
     <AppPagination
       :page="pagination.page"
@@ -374,6 +457,58 @@ onMounted(() => {
   justify-content: space-between;
   gap: 12px;
   flex-wrap: wrap;
+}
+
+.sp-users-toolbar-left {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex: 1 1 320px;
+  min-width: 0;
+  flex-wrap: wrap;
+}
+
+.sp-users-multi-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.sp-users-multi-switch-label {
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.2;
+  color: var(--sp-ink-secondary);
+  white-space: nowrap;
+  user-select: none;
+}
+
+.sp-users-list-section {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.sp-users-switch-desc {
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--sp-ink-muted);
+}
+
+.sp-users-table-card {
+  border: 1px solid var(--sp-border);
+  border-radius: var(--sp-ui-radius);
+  background-color: var(--sp-surface);
+  overflow: hidden;
+}
+
+.sp-users-table-card :deep(.n-data-table-wrapper) {
+  border-radius: inherit;
+}
+
+.sp-users-table-card :deep(.n-data-table-tr:last-child .n-data-table-td) {
+  border-bottom: none;
 }
 
 .sp-users-wrap :deep(.sp-user-visibility-switch) {

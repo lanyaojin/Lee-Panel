@@ -141,10 +141,35 @@ export async function syncPanelRadiusFromServer(session: PanelSession): Promise<
   return radius
 }
 
+export async function syncPanelUserProfileFromServer(session: PanelSession): Promise<PanelSession> {
+  try {
+    const user = await verifyUserSession(session.origin, session.token)
+    const nextUsername = user.username || session.username
+    const nextRole = typeof user.role === 'number' ? user.role : session.role
+    if (nextUsername !== session.username || nextRole !== session.role) {
+      const updated: PanelSession = {
+        ...session,
+        userId: user.userId || session.userId,
+        username: nextUsername,
+        role: nextRole,
+      }
+      await setSession(updated)
+      return updated
+    }
+    return session
+  }
+  catch (err) {
+    if (err instanceof PanelApiError && err.kind === 'auth')
+      throw err
+    return session
+  }
+}
+
 export async function handlePairCandidate(candidate: {
   origin: string
   token: string
   username?: string
+  role?: number
   theme?: string
   language?: string
   globalRadiusEnabled?: boolean
@@ -158,11 +183,21 @@ export async function handlePairCandidate(candidate: {
 
   const existing = await getSession()
   if (existing && existing.origin === origin && existing.token === token) {
+    let activeSession = existing
+    if (typeof existing.role !== 'number') {
+      if (typeof candidate.role === 'number' && Number.isFinite(candidate.role)) {
+        activeSession = { ...existing, role: candidate.role }
+        await setSession(activeSession)
+      }
+      else {
+        activeSession = await syncPanelUserProfileFromServer(existing).catch(() => existing)
+      }
+    }
     await syncPanelSettingsToPreferences(candidate.theme, candidate.language, {
       globalRadiusEnabled: candidate.globalRadiusEnabled,
       globalRadiusPx: candidate.globalRadiusPx,
     })
-    return { connected: true, isNewConnection: false, switched: false, session: existing }
+    return { connected: true, isNewConnection: false, switched: false, session: activeSession }
   }
 
   try {
@@ -176,6 +211,7 @@ export async function handlePairCandidate(candidate: {
       token,
       userId: user.userId,
       username: user.username || candidate.username || `User #${user.userId}`,
+      role: typeof user.role === 'number' ? user.role : candidate.role,
       connectedAt: Date.now(),
     }
 
@@ -249,6 +285,7 @@ export async function probeOpenTabsForPanel(): Promise<PanelSession | null> {
           origin?: string
           token?: string
           username?: string
+          role?: number
           theme?: string
           language?: string
           globalRadiusEnabled?: boolean
@@ -260,6 +297,7 @@ export async function probeOpenTabsForPanel(): Promise<PanelSession | null> {
           origin: resp.origin,
           token: resp.token,
           username: resp.username,
+          role: resp.role,
           theme: resp.theme,
           language: resp.language,
           globalRadiusEnabled: resp.globalRadiusEnabled,
@@ -313,6 +351,7 @@ export async function listOpenPanelTabs(): Promise<DetectedPanelTab[]> {
           origin?: string
           token?: string
           username?: string
+          role?: number
           theme?: string
           language?: string
           globalRadiusEnabled?: boolean
@@ -330,6 +369,7 @@ export async function listOpenPanelTabs(): Promise<DetectedPanelTab[]> {
           origin: cleanOrigin,
           token: resp.token.trim(),
           username: (resp.username || '').trim(),
+          role: typeof resp.role === 'number' && Number.isFinite(resp.role) ? resp.role : undefined,
           theme: resp.theme,
           language: resp.language,
           globalRadiusEnabled: resp.globalRadiusEnabled,
@@ -386,6 +426,7 @@ export async function connectManualPanel(params: {
     token: login.token,
     userId: login.userId,
     username: login.username,
+    role: login.role,
     connectedAt: Date.now(),
   }
 

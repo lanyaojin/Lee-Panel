@@ -242,3 +242,46 @@ func TestLoginConfigPublicVisitEnabledFlag(t *testing.T) {
 		t.Fatalf("expected publicVisitEnabled=false after unset")
 	}
 }
+
+func TestLoginConfigMultiAccountSwitchFlag(t *testing.T) {
+	_ = setupOpennessTestDB(t)
+	global.SystemSetting = &systemSetting.SystemSettingCache{}
+
+	api := Openness{}
+	r := gin.New()
+	r.GET("/loginConfig", api.LoginConfig)
+
+	fetchFlag := func() bool {
+		w := httptest.NewRecorder()
+		r.ServeHTTP(w, httptest.NewRequest(http.MethodGet, "/loginConfig", nil))
+		if w.Code != http.StatusOK {
+			t.Fatalf("expected 200, got %d", w.Code)
+		}
+		var resp struct {
+			Code int `json:"code"`
+			Data struct {
+				MultiAccountSwitch bool `json:"multiAccountSwitch"`
+			} `json:"data"`
+		}
+		if err := json.Unmarshal(w.Body.Bytes(), &resp); err != nil || resp.Code != 0 {
+			t.Fatalf("unexpected loginConfig response: %s", w.Body.String())
+		}
+		return resp.Data.MultiAccountSwitch
+	}
+
+	if fetchFlag() {
+		t.Fatalf("expected multiAccountSwitch=false by default")
+	}
+	if err := global.SystemSetting.Set(systemSetting.PANEL_MULTI_ACCOUNT_SWITCH, true); err != nil {
+		t.Fatalf("enable multiAccountSwitch failed: %v", err)
+	}
+	if !fetchFlag() {
+		t.Fatalf("expected multiAccountSwitch=true after setting enabled")
+	}
+	if err := global.SystemSetting.Set(systemSetting.PANEL_MULTI_ACCOUNT_SWITCH, false); err != nil {
+		t.Fatalf("disable multiAccountSwitch failed: %v", err)
+	}
+	if fetchFlag() {
+		t.Fatalf("expected multiAccountSwitch=false after disabling")
+	}
+}

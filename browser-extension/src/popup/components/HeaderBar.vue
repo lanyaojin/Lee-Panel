@@ -1,12 +1,14 @@
 <script setup lang="ts">
-import { onBeforeUnmount, onMounted, ref } from 'vue'
-import type { PanelSession, ResolvedLang } from '@/shared/types'
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import type { ExtensionUpdateInfo, PanelSession, ResolvedLang } from '@/shared/types'
 import { translate } from '@/shared/i18n'
+import { formatVersionLabel } from '@/shared/update'
 
 const props = defineProps<{
   session: PanelSession | null
   effectiveDark: boolean
   lang: ResolvedLang
+  updateInfo?: ExtensionUpdateInfo | null
 }>()
 
 const emit = defineEmits<{
@@ -21,6 +23,24 @@ const headerRef = ref<HTMLElement | null>(null)
 
 const t = (key: Parameters<typeof translate>[1], params?: Record<string, string | number>) =>
   translate(props.lang, key, params)
+
+const isAdminRole = computed(() => props.session?.role === 1)
+const roleLabel = computed(() => {
+  const role = props.session?.role
+  if (typeof role !== 'number' || !Number.isFinite(role))
+    return ''
+  return role === 1 ? t('roleAdmin') : t('roleRegular')
+})
+
+const hasExtensionUpdate = computed(() => Boolean(props.updateInfo?.hasUpdate && props.updateInfo?.latestVersion))
+const settingsButtonTitle = computed(() => {
+  if (hasExtensionUpdate.value) {
+    const version = formatVersionLabel(props.updateInfo?.latestVersion || '')
+    if (version)
+      return t('settingsHasUpdateTip', { version })
+  }
+  return t('settingsLabel')
+})
 
 function toggleBrandMenu() {
   brandMenuOpen.value = !brandMenuOpen.value
@@ -96,11 +116,36 @@ onBeforeUnmount(() => document.removeEventListener('mousedown', handleClickOutsi
       <!-- 点击品牌呼出连接状态浮层 -->
       <div v-if="brandMenuOpen && session" class="popover-menu brand-popover" role="menu">
         <div class="popover-meta">
-          <span class="status-dot" />
-          <div class="meta-text">
-            <div class="meta-user">{{ t('connectedAs', { user: session.username }) }}</div>
-            <div class="meta-origin tabular">{{ session.origin }}</div>
+          <div class="popover-meta-top">
+            <div class="meta-user-wrap">
+              <span class="status-dot" />
+              <span class="meta-user" :title="t('connectedAs', { user: session.username })">
+                {{ t('connectedAs', { user: session.username }) }}
+              </span>
+              <span
+                v-if="roleLabel"
+                class="role-pill"
+                :class="{ 'is-admin': isAdminRole }"
+              >
+                {{ roleLabel }}
+              </span>
+            </div>
+            <button
+              type="button"
+              class="popover-disconnect-btn"
+              role="menuitem"
+              :title="t('disconnect')"
+              @click="handleDisconnect"
+            >
+              <svg class="disconnect-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+                <polyline points="16 17 21 12 16 7" />
+                <line x1="21" y1="12" x2="9" y2="12" />
+              </svg>
+              <span>{{ t('disconnectShort') }}</span>
+            </button>
           </div>
+          <div class="meta-origin tabular" :title="session.origin">{{ session.origin }}</div>
         </div>
         <div class="popover-divider" />
         <button type="button" class="popover-item" role="menuitem" @click="handleOpenPanel">
@@ -111,16 +156,6 @@ onBeforeUnmount(() => document.removeEventListener('mousedown', handleClickOutsi
               <line x1="10" y1="14" x2="21" y2="3" />
             </svg>
             <span>{{ t('openPanel') }}</span>
-          </span>
-        </button>
-        <button type="button" class="popover-item is-danger" role="menuitem" @click="handleDisconnect">
-          <span class="popover-item-left">
-            <svg class="menu-opt-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
-              <polyline points="16 17 21 12 16 7" />
-              <line x1="21" y1="12" x2="9" y2="12" />
-            </svg>
-            <span>{{ t('disconnect') }}</span>
           </span>
         </button>
       </div>
@@ -147,15 +182,16 @@ onBeforeUnmount(() => document.removeEventListener('mousedown', handleClickOutsi
       <!-- 连接设置按钮（主题与语言自动与连接的 AnGe-Panel 站点完全同步） -->
       <button
         type="button"
-        class="icon-btn"
-        :title="t('settingsLabel')"
-        :aria-label="t('settingsLabel')"
+        class="icon-btn settings-icon-btn"
+        :title="settingsButtonTitle"
+        :aria-label="settingsButtonTitle"
         @click="handleOpenSettings"
       >
         <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
           <circle cx="12" cy="12" r="3" />
           <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
         </svg>
+        <span v-if="hasExtensionUpdate" class="settings-update-dot" aria-hidden="true" />
       </button>
     </div>
   </header>
@@ -286,6 +322,22 @@ onBeforeUnmount(() => document.removeEventListener('mousedown', handleClickOutsi
   flex-shrink: 0;
 }
 
+.settings-icon-btn {
+  position: relative;
+}
+
+.settings-update-dot {
+  position: absolute;
+  top: 5px;
+  right: 5px;
+  width: 7px;
+  height: 7px;
+  border-radius: var(--sp-ui-radius-pill);
+  background-color: var(--sp-emerald);
+  box-shadow: 0 0 0 1.5px var(--sp-surface);
+  pointer-events: none;
+}
+
 /* 下拉菜单：100% 复用主站 .n-dropdown-menu / .n-popover 规范 */
 .popover-menu {
   position: absolute;
@@ -300,14 +352,31 @@ onBeforeUnmount(() => document.removeEventListener('mousedown', handleClickOutsi
 
 .brand-popover {
   left: 0;
-  min-width: 236px;
+  min-width: 276px;
+  max-width: 348px;
 }
 
 .popover-meta {
   display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 7px 10px 8px;
+}
+
+.popover-meta-top {
+  display: flex;
   align-items: center;
-  gap: 9px;
-  padding: 6px 10px 8px;
+  justify-content: space-between;
+  gap: 10px;
+  min-width: 0;
+}
+
+.meta-user-wrap {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  flex: 1;
 }
 
 .status-dot {
@@ -318,10 +387,6 @@ onBeforeUnmount(() => document.removeEventListener('mousedown', handleClickOutsi
   flex-shrink: 0;
 }
 
-.meta-text {
-  min-width: 0;
-}
-
 .meta-user {
   font-size: 12.5px;
   font-weight: 600;
@@ -329,9 +394,68 @@ onBeforeUnmount(() => document.removeEventListener('mousedown', handleClickOutsi
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+  min-width: 0;
+}
+
+/* 角色胶囊（100% 对齐主站系统设置侧边栏与我的信息 .sp-user-role） */
+.role-pill {
+  display: inline-flex;
+  align-items: center;
+  height: 19px;
+  padding: 0 7px;
+  border-radius: var(--sp-ui-radius-pill);
+  background-color: var(--sp-subtle);
+  color: var(--sp-ink-secondary);
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.role-pill.is-admin {
+  background-color: var(--sp-accent-tint);
+  color: var(--sp-accent);
+}
+
+.popover-disconnect-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 24px;
+  padding: 0 8px;
+  border-radius: var(--sp-ui-radius-xs);
+  border: 1px solid transparent;
+  background-color: var(--sp-crimson-bg);
+  color: var(--sp-crimson);
+  font-size: 11.5px;
+  font-weight: 500;
+  line-height: 1;
+  white-space: nowrap;
+  flex-shrink: 0;
+  transition:
+    background-color var(--sp-dur-fast) var(--sp-ease),
+    border-color var(--sp-dur-fast) var(--sp-ease),
+    transform var(--sp-dur-fast) var(--sp-ease);
+}
+
+.popover-disconnect-btn:hover {
+  background-color: var(--sp-crimson-bg-hover);
+  border-color: var(--sp-crimson-border);
+}
+
+.popover-disconnect-btn:active {
+  transform: scale(0.96);
+}
+
+.disconnect-svg {
+  width: 12px;
+  height: 12px;
+  flex-shrink: 0;
 }
 
 .meta-origin {
+  padding-left: 13px;
   font-size: 11.5px;
   color: var(--sp-ink-muted);
   white-space: nowrap;
@@ -377,17 +501,5 @@ onBeforeUnmount(() => document.removeEventListener('mousedown', handleClickOutsi
 
 .popover-item:hover {
   background-color: var(--sp-subtle);
-}
-
-.popover-item.is-danger {
-  color: var(--sp-crimson);
-}
-
-.popover-item.is-danger .menu-opt-svg {
-  color: var(--sp-crimson);
-}
-
-.popover-item.is-danger:hover {
-  background-color: var(--sp-crimson-bg);
 }
 </style>

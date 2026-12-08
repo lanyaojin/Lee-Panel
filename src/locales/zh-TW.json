@@ -10,6 +10,8 @@
       "roleRequired": "請選擇角色",
       "usernameRequired": "請輸入帳號，至少 4 個字元"
     },
+    "multiAccountSwitch": "多帳號切換",
+    "multiAccountSwitchDesc": "開啟多帳號切換後，同一瀏覽器可保持多個帳號登入並在首頁頂欄快速切換，各帳號資料相互獨立。",
     "passwordPlaceholder": "請輸入密碼",
     "pblicText": "公開",
     "role": "角色",
@@ -553,6 +555,8 @@
     "useItemUrlTitle": "將上方項目網址填入並取得網站圖示"
   },
   "login": {
+    "continueAsPrefix": "以",
+    "continueAsSuffix": "造訪",
     "languageAuto": "跟隨系統",
     "languagePrefix": "語言：{lang}",
     "loginButton": "登入",
@@ -594,6 +598,8 @@
     "linkSlotNth": "第 {index} 連結",
     "linkSlotSecond": "第 2 連結",
     "linkSlotThird": "第 3 連結",
+    "loggedOutAccountToast": "已登出 {name}",
+    "loginNewAccount": "登入新帳號",
     "moveTo": "移動至",
     "movedToGroup": "已移至「{name}」",
     "navCategoryAria": "導航分類",
@@ -604,6 +610,7 @@
     "openWanUrl": "開啟公網網址",
     "searchNoMatch": "找不到包含「{keyword}」的項目",
     "skipToContent": "跳至主內容",
+    "switchedAccountToast": "已切換至 {name}",
     "themeAuto": "跟隨系統",
     "themeDark": "深色",
     "themeLight": "淺色",

@@ -18,5 +18,7 @@ func InitUsersRouter(router *gin.RouterGroup) {
 		rAdmin.POST("panel/users/deletes", userApi.Deletes)
 		rAdmin.POST("panel/users/getPublicVisitUser", userApi.GetPublicVisitUser)
 		rAdmin.POST("panel/users/setPublicVisitUser", userApi.SetPublicVisitUser)
+		rAdmin.POST("panel/users/getMultiAccountSwitch", userApi.GetMultiAccountSwitch)
+		rAdmin.POST("panel/users/setMultiAccountSwitch", userApi.SetMultiAccountSwitch)
 	}
 }

@@ -1,5 +1,6 @@
 import type {
   ExtensionPreferences,
+  ExtensionUpdateInfo,
   GroupsCache,
   PanelSession,
 } from './types'
@@ -8,6 +9,7 @@ const KEY_SESSION = 'ange_panel_session'
 const KEY_LAST_ORIGIN = 'ange_panel_last_origin'
 const KEY_PREFS = 'ange_panel_preferences'
 const KEY_GROUPS_CACHE = 'ange_panel_groups_cache'
+const KEY_UPDATE_CACHE = 'ange_panel_update_cache'
 
 export const DEFAULT_PREFERENCES: ExtensionPreferences = {
   theme: 'system',
@@ -73,4 +75,16 @@ export async function getGroupsCache(origin: string): Promise<GroupsCache | null
 
 export async function setGroupsCache(cache: GroupsCache): Promise<void> {
   await chrome.storage.local.set({ [KEY_GROUPS_CACHE]: cache })
+}
+
+export async function getUpdateCache(): Promise<ExtensionUpdateInfo | null> {
+  const res = await chrome.storage.local.get(KEY_UPDATE_CACHE)
+  const cache = res[KEY_UPDATE_CACHE] as ExtensionUpdateInfo | undefined
+  if (!cache || !cache.currentVersion || !cache.latestVersion)
+    return null
+  return cache
+}
+
+export async function setUpdateCache(info: ExtensionUpdateInfo): Promise<void> {
+  await chrome.storage.local.set({ [KEY_UPDATE_CACHE]: info })
 }

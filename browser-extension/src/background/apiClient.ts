@@ -8,6 +8,7 @@ import type {
   ResolvedLang,
   SyncDedupMode,
 } from '@/shared/types'
+import type { PanelExtensionReleasePayload } from '@/shared/update'
 
 export class PanelApiError extends Error {
   readonly kind: 'auth' | 'network' | 'business'
@@ -128,12 +129,13 @@ export async function loginPanelInstance(
     vcode?: string
   },
   lang: ResolvedLang,
-): Promise<{ token: string; userId: number; username: string }> {
+): Promise<{ token: string; userId: number; username: string; role?: number }> {
   const data = await requestJson<{
     id?: number
     userId?: number
     username?: string
     name?: string
+    role?: number
     token?: string
   }>(origin, '/api/login', {
     lang,
@@ -153,14 +155,15 @@ export async function loginPanelInstance(
     token,
     userId,
     username: String(data?.name || data?.username || credentials.username.trim()),
+    role: typeof data?.role === 'number' && Number.isFinite(data.role) ? data.role : undefined,
   }
 }
 
 export async function verifyUserSession(
   origin: string,
   token: string,
-): Promise<{ userId: number; username: string }> {
-  const data = await requestJson<{ userId?: number; id?: number; name?: string; username?: string }>(
+): Promise<{ userId: number; username: string; role?: number }> {
+  const data = await requestJson<{ userId?: number; id?: number; name?: string; username?: string; role?: number }>(
     origin,
     '/api/user/getInfo',
     { token, timeoutMs: 8000 },
@@ -171,6 +174,27 @@ export async function verifyUserSession(
   return {
     userId,
     username: String(data?.name || data?.username || `User #${userId}`),
+    role: typeof data?.role === 'number' && Number.isFinite(data.role) ? data.role : undefined,
+  }
+}
+
+export async function fetchPanelExtensionRelease(
+  session: PanelSession,
+  lang: ResolvedLang,
+): Promise<PanelExtensionReleasePayload | null> {
+  try {
+    return await requestJson<PanelExtensionReleasePayload>(
+      session.origin,
+      '/api/system/extension/latest',
+      {
+        token: session.token,
+        lang,
+        timeoutMs: 6000,
+      },
+    )
+  }
+  catch {
+    return null
   }
 }
 

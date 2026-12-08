@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import { useDialog, useMessage } from 'naive-ui'
 import { computed, onMounted, onUnmounted, ref } from 'vue'
-import { logout } from '@/api'
-import { useAppStore, useAuthStore, usePanelState, useUserStore } from '@/store'
+import { useAuthStore } from '@/store'
 import { AppLoader, RoundCardModal, SvgIcon } from '@/components/common'
+import { logoutAccountSession } from '@/utils/cmn'
 import { t } from '@/locales'
 
 interface AppItem {
@@ -22,9 +22,6 @@ const emit = defineEmits<{
 }>()
 
 const authStore = useAuthStore()
-const userStore = useUserStore()
-const appStore = useAppStore()
-const panelState = usePanelState()
 const ms = useMessage()
 const dialog = useDialog()
 const activeComponent = ref('ThemeLanguage')
@@ -127,18 +124,17 @@ async function logoutApi() {
     return
   loggingOut.value = true
   try {
-    await logout()
-  }
-  catch {
-    // 即使接口失败也清理本地会话
+    const key = authStore.currentAccount?.key || ''
+    const res = await logoutAccountSession(key)
+    if (!res.reloaded && (res.wasActive || res.removed)) {
+      if (res.nextAction === 'switched' && res.nextAccountName)
+        ms.success(t('panelHome.switchedAccountToast', { name: res.nextAccountName }))
+      else
+        ms.success(t('settingUserInfo.logoutSuccess'))
+    }
   }
   finally {
-    userStore.resetUserInfo()
-    authStore.removeToken()
-    panelState.removeState()
-    appStore.removeToken()
-    ms.success(t('settingUserInfo.logoutSuccess'))
-    location.reload()
+    loggingOut.value = false
   }
 }
 

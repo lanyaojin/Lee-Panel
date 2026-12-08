@@ -13,8 +13,9 @@ const (
 	SYSTEM_APPLICATION    = "system_application"
 	SYSTEM_EMAIL          = "system_email"
 	DISCLAIMER            = "disclaimer"            // 免责声明 储存类型：字符串
-	WEB_ABOUT_DESCRIPTION = "web_about_description" // 关于的描述信息
-	PANEL_PUBLIC_USER_ID  = "panel_public_user_id"  // 公开访问模式用户id *uint|null
+	WEB_ABOUT_DESCRIPTION      = "web_about_description"      // 关于的描述信息
+	PANEL_PUBLIC_USER_ID       = "panel_public_user_id"       // 公开访问模式用户id *uint|null
+	PANEL_MULTI_ACCOUNT_SWITCH = "panel_multi_account_switch" // 多账号切换开关 bool（默认 false）
 )
 
 type SystemSettingCache struct {
@@ -112,4 +113,32 @@ func (s *SystemSettingCache) Set(configName string, configValue interface{}) err
 		s.Cache.Delete(configName)
 	}
 	return nil
+}
+
+// GetMultiAccountSwitchEnabled 读取全站「多账号切换」开关（默认关闭）。
+func GetMultiAccountSwitchEnabled(s *SystemSettingCache) bool {
+	if s == nil {
+		return false
+	}
+	var enabled bool
+	if err := s.GetValueByInterface(PANEL_MULTI_ACCOUNT_SWITCH, &enabled); err != nil {
+		return false
+	}
+	return enabled
+}
+
+// IsPublicVisitEnabled 判断是否已配置启用状态的公开访问账号（仅返回布尔值，不暴露账号信息）。
+func IsPublicVisitEnabled(s *SystemSettingCache, db *gorm.DB) bool {
+	if s == nil || db == nil {
+		return false
+	}
+	var userId *uint
+	if err := s.GetValueByInterface(PANEL_PUBLIC_USER_ID, &userId); err != nil || userId == nil || *userId == 0 {
+		return false
+	}
+	var count int64
+	if err := db.Model(&models.User{}).Where("id = ? AND status = ?", *userId, 1).Count(&count).Error; err != nil || count == 0 {
+		return false
+	}
+	return true
 }

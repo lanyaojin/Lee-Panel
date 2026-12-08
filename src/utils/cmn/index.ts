@@ -1,10 +1,13 @@
 import { h } from 'vue'
 import type { NotificationReactive } from 'naive-ui'
 import { NButton, createDiscreteApi, darkTheme, lightTheme } from 'naive-ui'
-import { useAuthStore, useNoticeStore, useUserStore } from '@/store'
+import { useAuthStore, useNoticeStore, usePanelState, useUserStore } from '@/store'
 import { getAuthInfo } from '@/api/system/user'
-import type { VisitMode } from '@/enums/auth'
+import { logout } from '@/api'
+import { VisitMode } from '@/enums/auth'
+import { router } from '@/router'
 import { getListByDisplayType as getListByDisplayTypeApi } from '@/api/notice'
+import { clearHomeAccountLocalCache, savePendingSessionToast } from '@/utils/authCache'
 
 const ALLOWED_FOOTER_TAGS = new Set([
   'a', 'span', 'p', 'div', 'br', 'strong', 'b', 'em', 'i', 'small', 'code', 'hr',
@@ -299,6 +302,138 @@ export function getTitle(_title?: string) {
   document.title = FIXED_APP_TITLE
 }
 
+/** 切换账号或退出当前账号时清空账号专属本地展示缓存，避免跨账号串号 */
+export function clearCrossAccountLocalCache() {
+  const panelState = usePanelState()
+  panelState.removeState()
+  clearHomeAccountLocalCache()
+}
+
+export function getAccountDisplayName(userInfo?: User.Info | null): string {
+  const name = (userInfo?.name || '').trim()
+  if (name)
+    return name
+  const username = (userInfo?.username || '').trim()
+  if (username)
+    return username
+  return '-'
+}
+
+export function getAccountAvatarInitial(userInfo?: User.Info | null): string {
+  const label = getAccountDisplayName(userInfo)
+  if (!label || label === '-')
+    return 'U'
+  const first = Array.from(label)[0] || 'U'
+  return first.toUpperCase()
+}
+
+export function switchToSavedAccount(accountKey: string): boolean {
+  const authStore = useAuthStore()
+  const userStore = useUserStore()
+  if (authStore.currentAccount?.key === accountKey)
+    return false
+  const switched = authStore.switchAccount(accountKey)
+  if (!switched)
+    return false
+  userStore.resetUserInfo()
+  clearCrossAccountLocalCache()
+  window.location.reload()
+  return true
+}
+
+export async function logoutAccountSession(accountKey: string): Promise<{
+  removed: boolean
+  wasActive: boolean
+  reloaded: boolean
+  nextAction: 'stay' | 'switched' | 'public' | 'login'
+  removedName: string
+  nextAccountName: string
+}> {
+  const authStore = useAuthStore()
+  const userStore = useUserStore()
+
+  const cleanKey = (accountKey || '').trim()
+  const currentAccount = authStore.currentAccount
+  const isCurrentKey = Boolean(cleanKey && currentAccount?.key === cleanKey)
+  const target = cleanKey
+    ? (authStore.accounts.find(acc => acc.key === cleanKey) || (isCurrentKey ? currentAccount : null))
+    : currentAccount
+  const targetToken = target?.token || (!cleanKey ? authStore.token : null)
+  const removedName = target
+    ? getAccountDisplayName(target.userInfo)
+    : (!cleanKey && authStore.token ? getAccountDisplayName(authStore.userInfo) : '')
+
+  if (targetToken) {
+    try {
+      await logout(targetToken)
+    }
+    catch {
+      // 即使接口失败也清理本地对应账号会话
+    }
+  }
+
+  // 优先按本次注销的具体 token 精准移除，避免跨标签重登同账号后按 key 误删新会话
+  const outcome = targetToken
+    ? authStore.removeAccountByToken(targetToken)
+    : (cleanKey
+      ? authStore.removeAccountByKey(cleanKey)
+      : {
+        removed: null,
+        wasActive: false,
+        nextAction: 'stay' as const,
+        nextAccount: null,
+      })
+  const nextAccountName = outcome.nextAccount ? getAccountDisplayName(outcome.nextAccount.userInfo) : ''
+  const didRemove = Boolean(outcome.removed || outcome.wasActive)
+  const finalRemovedName = outcome.removed
+    ? getAccountDisplayName(outcome.removed.userInfo)
+    : removedName
+
+  if (!outcome.wasActive) {
+    return {
+      removed: didRemove,
+      wasActive: false,
+      reloaded: false,
+      nextAction: 'stay',
+      removedName: finalRemovedName,
+      nextAccountName: '',
+    }
+  }
+
+  userStore.resetUserInfo()
+  clearCrossAccountLocalCache()
+
+  if (outcome.nextAction === 'switched' || outcome.nextAction === 'public') {
+    if (outcome.nextAction === 'switched' && nextAccountName)
+      savePendingSessionToast({ key: 'panelHome.switchedAccountToast', params: { name: nextAccountName } })
+    else
+      savePendingSessionToast({ key: 'settingUserInfo.logoutSuccess' })
+    if (router.currentRoute.value.path !== '/')
+      await router.push({ path: '/' })
+    window.location.reload()
+    return {
+      removed: didRemove,
+      wasActive: true,
+      reloaded: true,
+      nextAction: outcome.nextAction,
+      removedName: finalRemovedName,
+      nextAccountName,
+    }
+  }
+  else {
+    await router.push({ path: '/login' })
+  }
+
+  return {
+    removed: didRemove,
+    wasActive: true,
+    reloaded: false,
+    nextAction: outcome.nextAction,
+    removedName: finalRemovedName,
+    nextAccountName,
+  }
+}
+
 export async function updateLocalUserInfo() {
   const userStore = useUserStore()
   const authStore = useAuthStore()
@@ -306,13 +441,47 @@ export async function updateLocalUserInfo() {
   interface Req {
     user: User.Info
     visitMode: VisitMode
+    multiAccountSwitch?: boolean
+    publicVisitEnabled?: boolean
   }
 
+  const prevToken = authStore.token
   const { code, data } = await getAuthInfo<Req>()
   if (code === 0 && data?.user) {
-    userStore.updateUserInfo({ headImage: data.user.headImage, name: data.user.name })
-    authStore.setUserInfo(data.user)
-    authStore.setVisitMode(data.visitMode)
+    if (typeof data.multiAccountSwitch === 'boolean')
+      authStore.setMultiAccountSwitch(data.multiAccountSwitch)
+    if (typeof data.publicVisitEnabled === 'boolean')
+      authStore.setPublicVisitEnabled(data.publicVisitEnabled)
+
+    // 请求飞行期间若已发生切号、重登或退出，立即丢弃过时响应避免串号或冲回公开态
+    if (authStore.token !== prevToken)
+      return
+
+    // 当前持有的 token 已在服务端失效并被 PublicModeInterceptor 降级为公开模式：
+    // 自动移除该失效账号并清理跨账号缓存，按规则接力下一个已登录账号或干净重载公开空间
+    if (prevToken && data.visitMode === VisitMode.VISIT_MODE_PUBLIC) {
+      const outcome = authStore.removeAccountByToken(prevToken)
+      userStore.resetUserInfo()
+      clearCrossAccountLocalCache()
+      if (outcome.nextAction === 'switched' || outcome.nextAction === 'public') {
+        window.location.reload()
+        return
+      }
+      if (outcome.nextAction === 'login')
+        await router.push({ path: '/login' })
+      return
+    }
+
+    if (data.visitMode === VisitMode.VISIT_MODE_LOGIN) {
+      const synced = authStore.syncCurrentUserInfo(data.user)
+      if (synced)
+        userStore.updateUserInfo({ headImage: data.user.headImage, name: data.user.name })
+    }
+    else {
+      userStore.updateUserInfo({ headImage: data.user.headImage, name: data.user.name })
+      authStore.setVisitMode(data.visitMode)
+      authStore.setUserInfo(data.user)
+    }
   }
 }
 

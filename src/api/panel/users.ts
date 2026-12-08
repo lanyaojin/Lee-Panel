@@ -38,3 +38,16 @@ export function setPublicVisitUser<T>(userId: number | null) {
     data: { userId },
   })
 }
+
+export function getMultiAccountSwitch<T = { enabled: boolean }>() {
+  return post<T>({
+    url: '/panel/users/getMultiAccountSwitch',
+  })
+}
+
+export function setMultiAccountSwitch<T = { enabled: boolean }>(enabled: boolean) {
+  return post<T>({
+    url: '/panel/users/setMultiAccountSwitch',
+    data: { enabled },
+  })
+}

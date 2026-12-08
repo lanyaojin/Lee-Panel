@@ -2,12 +2,12 @@
 import type { ButtonProps, InputInst, InputProps } from 'naive-ui'
 import { NButton, NDropdown, NForm, NInput, useMessage, useOsTheme } from 'naive-ui'
 import { computed, h, nextTick, onMounted, reactive, ref } from 'vue'
-import { getLoginConfig, login } from '@/api'
-import { useAppStore, useAuthStore, usePanelState } from '@/store'
+import { getLoginConfig, login, logout } from '@/api'
+import { useAppStore, useAuthStore, usePanelState, useUserStore } from '@/store'
 import { router } from '@/router'
 import { t } from '@/locales'
 import { languageOptions } from '@/utils/defaultData'
-import { isImeComposing, resetMobileViewportScale, setTitle, toSafeCssUrl } from '@/utils/cmn'
+import { clearCrossAccountLocalCache, getAccountDisplayName, isImeComposing, resetMobileViewportScale, setTitle, toSafeCssUrl } from '@/utils/cmn'
 import { isApiErrorNotified } from '@/utils/request/apiMessage'
 import {
   renderCheckIcon,
@@ -20,10 +20,29 @@ import { resolveBackgroundImageSrc } from '@/store/modules/panel/helper'
 const authStore = useAuthStore()
 const appStore = useAppStore()
 const panelState = usePanelState()
+const userStore = useUserStore()
 const osTheme = useOsTheme()
 const ms = useMessage()
 const loading = ref(false)
-const publicVisitEnabled = ref(false)
+const publicVisitEnabled = computed(() => authStore.publicVisitEnabled)
+const multiAccountSwitch = computed(() => authStore.multiAccountSwitch)
+
+const activeSavedAccount = computed(() => authStore.currentAccount)
+const showCurrentAccountQuickEntry = computed(() =>
+  Boolean(multiAccountSwitch.value && activeSavedAccount.value?.token),
+)
+const activeAccountDisplayName = computed(() =>
+  getAccountDisplayName(activeSavedAccount.value?.userInfo),
+)
+const activeAccountIsAdmin = computed(() =>
+  activeSavedAccount.value?.userInfo?.role === 1,
+)
+const activeAccountRoleText = computed(() => {
+  const role = activeSavedAccount.value?.userInfo?.role
+  if (typeof role !== 'number')
+    return ''
+  return role === 1 ? t('common.role.admin') : t('common.role.regularUser')
+})
 
 const form = ref<Login.LoginReqest>({
   username: '',
@@ -271,8 +290,11 @@ async function handleSubmit() {
   try {
     const res = await login<Login.LoginResponse>({ username, password })
     if (res.code === 0 && res.data?.token) {
-      authStore.setToken(res.data.token)
-      authStore.setUserInfo(res.data)
+      const { replacedToken } = authStore.upsertAndActivateAccount(res.data.token, res.data)
+      if (replacedToken)
+        void logout(replacedToken).catch(() => {})
+      userStore.resetUserInfo()
+      clearCrossAccountLocalCache()
       ms.success(`Hi ${res.data.name || res.data.username}, ${t('login.welcomeMessage')}`)
       resetMobileViewportScale(true)
       router.push({ path: '/' })
@@ -315,11 +337,17 @@ function handleVisitPublic() {
   router.push({ path: '/' })
 }
 
+function handleContinueAsActiveAccount() {
+  resetMobileViewportScale(true)
+  router.push({ path: '/' })
+}
+
 onMounted(() => {
   setTitle()
   getLoginConfig().then((res) => {
     if (res.code === 0 && res.data) {
-      publicVisitEnabled.value = Boolean(res.data.publicVisitEnabled)
+      authStore.setPublicVisitEnabled(Boolean(res.data.publicVisitEnabled))
+      authStore.setMultiAccountSwitch(Boolean(res.data.multiAccountSwitch))
       if (res.data.loginAppearance)
         panelState.applyLoginAppearance(res.data.loginAppearance)
     }
@@ -440,7 +468,47 @@ onMounted(() => {
         </p>
       </div>
 
-      <template v-if="publicVisitEnabled">
+      <!-- 开启多账号切换且已有已登录账号：隐藏公开空间入口，仅展示当前勾选账号快捷访问 -->
+      <template v-if="showCurrentAccountQuickEntry">
+        <div class="sp-login-public-wrap">
+          <button
+            type="button"
+            class="sp-login-public-btn sp-login-account-btn"
+            @click="handleContinueAsActiveAccount"
+          >
+            <span class="sp-login-account-copy">
+              <span v-if="$t('login.continueAsPrefix')">{{ $t('login.continueAsPrefix') }}</span>
+              <span class="sp-login-account-name" :title="activeAccountDisplayName">{{ activeAccountDisplayName }}</span>
+              <span
+                v-if="activeAccountRoleText"
+                class="sp-login-account-role"
+                :class="{ 'is-admin': activeAccountIsAdmin }"
+              >
+                {{ activeAccountRoleText }}
+              </span>
+              <span v-if="$t('login.continueAsSuffix')">{{ $t('login.continueAsSuffix') }}</span>
+            </span>
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.8"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              class="sp-login-public-arrow"
+              aria-hidden="true"
+            >
+              <path d="M5 12h14M13 6l6 6-6 6" />
+            </svg>
+          </button>
+        </div>
+
+        <div class="sp-login-or-divider" role="separator" :aria-label="$t('login.orDivider')">
+          <span>{{ $t('login.orDivider') }}</span>
+        </div>
+      </template>
+
+      <template v-else-if="publicVisitEnabled">
         <div class="sp-login-public-wrap">
           <button
             type="button"
@@ -904,6 +972,56 @@ onMounted(() => {
 
 .sp-login-public-btn:hover .sp-login-public-arrow {
   transform: translateX(2px);
+}
+
+.sp-login-account-btn {
+  padding: 0 14px;
+  gap: 8px;
+}
+
+.sp-login-account-copy {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-width: 0;
+}
+
+.sp-login-account-name {
+  max-width: 132px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sp-login-account-role {
+  display: inline-flex;
+  align-items: center;
+  height: 19px;
+  padding: 0 7px;
+  border-radius: var(--sp-ui-radius-pill, 999px);
+  background-color: rgba(15, 23, 42, 0.08);
+  color: var(--sp-login-subtitle);
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.sp-login-page.is-dark .sp-login-account-role {
+  background-color: rgba(255, 255, 255, 0.10);
+  color: #cbd5e1;
+}
+
+.sp-login-account-role.is-admin {
+  background-color: rgba(15, 118, 110, 0.16);
+  color: #0f766e;
+}
+
+.sp-login-page.is-dark .sp-login-account-role.is-admin {
+  background-color: rgba(45, 212, 191, 0.18);
+  color: #2dd4bf;
 }
 
 .sp-login-or-divider {

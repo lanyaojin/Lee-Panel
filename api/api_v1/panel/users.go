@@ -379,3 +379,38 @@ func (a UsersApi) GetPublicVisitUser(c *gin.Context) {
 	// 没有此配置
 	apiReturn.ErrorDataNotFound(c)
 }
+
+func (a UsersApi) GetMultiAccountSwitch(c *gin.Context) {
+	enabled := systemSetting.GetMultiAccountSwitchEnabled(global.SystemSetting)
+	apiReturn.SuccessData(c, gin.H{
+		"enabled": enabled,
+	})
+}
+
+func (a UsersApi) SetMultiAccountSwitch(c *gin.Context) {
+	type Req struct {
+		Enabled *bool `json:"enabled"`
+	}
+
+	req := Req{}
+	if err := c.ShouldBindBodyWith(&req, binding.JSON); err != nil {
+		apiReturn.ErrorParamFomat(c, err.Error())
+		return
+	}
+	if req.Enabled == nil {
+		apiReturn.ErrorParamFomat(c, "enabled is required")
+		return
+	}
+
+	if global.SystemSetting == nil {
+		apiReturn.Error(c, "set fail")
+		return
+	}
+	if err := global.SystemSetting.Set(systemSetting.PANEL_MULTI_ACCOUNT_SWITCH, *req.Enabled); err != nil {
+		apiReturn.Error(c, "set fail")
+		return
+	}
+	apiReturn.SuccessData(c, gin.H{
+		"enabled": *req.Enabled,
+	})
+}

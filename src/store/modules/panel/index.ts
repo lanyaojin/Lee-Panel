@@ -6,16 +6,33 @@ import type { LoginAppearance } from '@/api'
 import { DEFAULT_CONTROL_BG_OPACITY, clampControlBgOpacity } from '@/utils/surfaceAppearance'
 import { message, syncDiscreteTheme } from '@/utils/request/apiMessage'
 import { t } from '@/locales'
+import { AUTH_ACTIVE_SESSION_CHANGED_EVENT } from '@/store/modules/auth/helper'
 
 let pendingSaveTimer: ReturnType<typeof setTimeout> | null = null
 let saveQueue: Promise<void> = Promise.resolve()
+let stateEpoch = 0
+let activePanelStore: { resetInMemoryState: () => void } | null = null
+
+if (typeof window !== 'undefined') {
+  window.addEventListener(AUTH_ACTIVE_SESSION_CHANGED_EVENT, () => {
+    if (activePanelStore) {
+      activePanelStore.resetInMemoryState()
+      return
+    }
+    stateEpoch += 1
+    if (pendingSaveTimer !== null) {
+      clearTimeout(pendingSaveTimer)
+      pendingSaveTimer = null
+    }
+  })
+}
 
 export interface PanelCloudSaveResult {
   ok: boolean
   msg?: string
 }
 
-export const usePanelState = defineStore('panel', {
+const _usePanelState = defineStore('panel', {
   state: (): Panel.State => getLocalState() || defaultState(),
 
   actions: {
@@ -44,9 +61,12 @@ export const usePanelState = defineStore('panel', {
       }
       this.recordState()
       const snapshot: Panel.panelConfig = { ...this.panelConfig }
+      const epoch = stateEpoch
 
       let outcome: PanelCloudSaveResult = { ok: false }
       const job = saveQueue.then(async () => {
+        if (epoch !== stateEpoch)
+          return
         try {
           const res = await setUserConfig({ panel: snapshot })
           if (res.code === 0) {
@@ -99,7 +119,10 @@ export const usePanelState = defineStore('panel', {
         clearTimeout(pendingSaveTimer)
         pendingSaveTimer = null
       }
+      const epoch = stateEpoch
       return getUserConfig<Panel.userConfig>().then((res) => {
+        if (epoch !== stateEpoch)
+          return false
         if (res.code === 0 && res.data?.panel) {
           const normalized = normalizePanelConfig(res.data.panel)
           Object.assign(this.panelConfig, normalized)
@@ -149,8 +172,29 @@ export const usePanelState = defineStore('panel', {
       setLocalState(this.$state)
     },
 
+    resetInMemoryState() {
+      stateEpoch += 1
+      if (pendingSaveTimer !== null) {
+        clearTimeout(pendingSaveTimer)
+        pendingSaveTimer = null
+      }
+      const fresh = defaultState()
+      this.leftSiderCollapsed = fresh.leftSiderCollapsed
+      this.rightSiderCollapsed = fresh.rightSiderCollapsed
+      this.networkMode = fresh.networkMode
+      this.groupsVersion = fresh.groupsVersion
+      Object.assign(this.panelConfig, fresh.panelConfig)
+    },
+
     removeState() {
+      this.resetInMemoryState()
       removeLocalState()
     },
   },
 })
+
+export function usePanelState(pinia?: Parameters<typeof _usePanelState>[0]) {
+  const store = _usePanelState(pinia)
+  activePanelStore = store
+  return store
+}

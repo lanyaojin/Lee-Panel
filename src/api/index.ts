@@ -18,6 +18,7 @@ export interface LoginConfigResponse {
   loginCaptcha?: boolean
   register?: boolean
   publicVisitEnabled?: boolean
+  multiAccountSwitch?: boolean
   loginAppearance?: LoginAppearance
 }
 
@@ -34,9 +35,10 @@ export function login<T>(data: Login.LoginReqest) {
   })
 }
 
-export function logout<T>() {
+export function logout<T>(tokenOverride?: string) {
   return post<T>({
     url: '/logout',
+    headers: tokenOverride ? { token: tokenOverride } : undefined,
   })
 }
 

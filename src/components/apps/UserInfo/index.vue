@@ -2,18 +2,14 @@
 import type { FormInst, FormItemInst, FormRules, InputInst } from 'naive-ui'
 import { NButton, NForm, NFormItem, NInput, useDialog, useMessage } from 'naive-ui'
 import { computed, nextTick, ref, watch } from 'vue'
-import { useAppStore, useAuthStore, usePanelState, useUserStore } from '@/store'
-import { logout } from '@/api'
+import { useAuthStore } from '@/store'
 import { SvgIcon } from '@/components/common'
 import { updateInfo, updatePassword } from '@/api/system/user'
-import { isImeComposing, updateLocalUserInfo } from '@/utils/cmn'
+import { isImeComposing, logoutAccountSession, updateLocalUserInfo } from '@/utils/cmn'
 import { isApiErrorNotified } from '@/utils/request/apiMessage'
 import { t } from '@/locales'
 
-const userStore = useUserStore()
 const authStore = useAuthStore()
-const appStore = useAppStore()
-const panelState = usePanelState()
 const ms = useMessage()
 const dialog = useDialog()
 
@@ -36,6 +32,7 @@ const confirmPasswordItemRef = ref<FormItemInst | null>(null)
 const passwordMismatchShake = ref(false)
 const oldPasswordServerError = ref('')
 const updatingPassword = ref(false)
+const loggingOut = ref(false)
 
 function triggerPasswordMismatchShake() {
   passwordMismatchShake.value = false
@@ -157,19 +154,21 @@ function cancelEditNickName() {
 }
 
 async function logoutApi() {
+  if (loggingOut.value)
+    return
+  loggingOut.value = true
   try {
-    await logout()
-  }
-  catch {
-    // 即使接口失败也清理本地会话
+    const key = authStore.currentAccount?.key || ''
+    const res = await logoutAccountSession(key)
+    if (!res.reloaded && (res.wasActive || res.removed)) {
+      if (res.nextAction === 'switched' && res.nextAccountName)
+        ms.success(t('panelHome.switchedAccountToast', { name: res.nextAccountName }))
+      else
+        ms.success(t('settingUserInfo.logoutSuccess'))
+    }
   }
   finally {
-    userStore.resetUserInfo()
-    authStore.removeToken()
-    panelState.removeState()
-    appStore.removeToken()
-    ms.success(t('settingUserInfo.logoutSuccess'))
-    location.reload()
+    loggingOut.value = false
   }
 }
 
@@ -284,6 +283,8 @@ function handlePasswordEnter(e: KeyboardEvent) {
 }
 
 function handleLogout() {
+  if (loggingOut.value)
+    return
   dialog.warning({
     title: t('common.warning'),
     content: t('settingUserInfo.confirmLogoutText'),
@@ -421,7 +422,7 @@ function handleLogout() {
         {{ $t('settingUserInfo.updatePassword') }}
       </NButton>
 
-      <NButton size="small" secondary type="error" @click="handleLogout">
+      <NButton size="small" secondary type="error" :loading="loggingOut" :disabled="loggingOut" @click="handleLogout">
         <template #icon>
           <SvgIcon icon="lucide:log-out" />
         </template>

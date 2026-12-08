@@ -7,6 +7,7 @@ const PANEL_STORAGE_KEY = 'panelStorage'
 interface LocalAuthSnapshot {
   token: string
   username: string
+  role?: number
 }
 
 interface LocalAppSettingSnapshot {
@@ -26,7 +27,7 @@ function readLegacyLocalAuth(): LocalAuthSnapshot | null {
       return null
     const parsed = JSON.parse(raw) as {
       expire?: number | null
-      data?: { token?: string; userInfo?: { name?: string; username?: string } }
+      data?: { token?: string; userInfo?: { name?: string; username?: string; role?: number } }
     }
     if (!parsed || typeof parsed !== 'object')
       return null
@@ -39,6 +40,7 @@ function readLegacyLocalAuth(): LocalAuthSnapshot | null {
     return {
       token,
       username: String(userInfo?.name || userInfo?.username || ''),
+      role: typeof userInfo?.role === 'number' && Number.isFinite(userInfo.role) ? userInfo.role : undefined,
     }
   }
   catch {
@@ -249,6 +251,7 @@ function initBridge(): void {
           origin: window.location.origin,
           token,
           username,
+          role: typeof data.role === 'number' ? data.role : auth?.role,
           language: typeof data.language === 'string' ? data.language : appSetting.language,
           theme: typeof data.theme === 'string' ? data.theme : appSetting.theme,
           globalRadiusEnabled: typeof data.globalRadiusEnabled === 'boolean' ? data.globalRadiusEnabled : radiusSetting.globalRadiusEnabled,
@@ -283,6 +286,7 @@ function initBridge(): void {
     }
 
     if (data.type === 'ANGE_PANEL_SESSION' && typeof data.token === 'string' && data.token.trim()) {
+      const auth = readLegacyLocalAuth()
       const appSetting = readLocalAppSetting()
       const radiusSetting = readLocalPanelRadius()
       safeSendRuntimeMessage<{ connected?: boolean; isNewConnection?: boolean; switched?: boolean }>(
@@ -291,6 +295,7 @@ function initBridge(): void {
           origin: window.location.origin,
           token: data.token.trim(),
           username: typeof data.username === 'string' ? data.username : '',
+          role: typeof data.role === 'number' ? data.role : auth?.role,
           language: typeof data.language === 'string' ? data.language : appSetting.language,
           theme: typeof data.theme === 'string' ? data.theme : appSetting.theme,
           globalRadiusEnabled: typeof data.globalRadiusEnabled === 'boolean' ? data.globalRadiusEnabled : radiusSetting.globalRadiusEnabled,
@@ -353,6 +358,7 @@ function initBridge(): void {
               origin: window.location.origin,
               token: auth.token,
               username: auth.username,
+              role: auth.role,
               theme: app.theme,
               language: app.language,
               globalRadiusEnabled: radius.globalRadiusEnabled,
@@ -408,6 +414,7 @@ function initBridge(): void {
       origin: window.location.origin,
       token: legacyAuth.token,
       username: legacyAuth.username,
+      role: legacyAuth.role,
       theme: appSetting.theme,
       language: appSetting.language,
       globalRadiusEnabled: radiusSetting.globalRadiusEnabled,

@@ -10,6 +10,8 @@ export interface PanelSession {
   token: string
   userId: number
   username: string
+  /** 1 = 管理员，2 = 普通用户 */
+  role?: number
   connectedAt: number
 }
 
@@ -17,11 +19,24 @@ export interface DetectedPanelTab {
   tabId: number
   origin: string
   username: string
+  role?: number
   token: string
   theme?: string
   language?: string
   globalRadiusEnabled?: boolean
   globalRadiusPx?: number
+}
+
+export interface ExtensionUpdateInfo {
+  currentVersion: string
+  latestVersion: string
+  hasUpdate: boolean
+  tagName: string
+  assetName: string
+  downloadUrl: string
+  releaseUrl: string
+  checkedAt: number
+  source: 'panel_api' | 'github_api'
 }
 
 export interface ExtensionPreferences {
@@ -154,6 +169,7 @@ export type RuntimeRequest =
     origin: string
     token: string
     username?: string
+    role?: number
     language?: string
     theme?: string
     globalRadiusEnabled?: boolean
@@ -176,6 +192,7 @@ export type RuntimeRequest =
     origin: string
     token: string
     username?: string
+    role?: number
     theme?: string
     language?: string
     globalRadiusEnabled?: boolean
@@ -196,3 +213,5 @@ export type RuntimeRequest =
   | { type: 'QUICK_ADD_ITEM'; payload: QuickAddPayload }
   | { type: 'SYNC_BOOKMARK_FOLDERS'; payload: SyncFoldersPayload }
   | { type: 'OPEN_PANEL_TAB'; origin?: string }
+  | { type: 'CHECK_EXTENSION_UPDATE'; force?: boolean }
+  | { type: 'OPEN_EXTENSION_DOWNLOAD'; url: string }

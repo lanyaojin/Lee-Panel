@@ -1,10 +1,15 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue'
-import type { DetectedPanelTab, PanelSession, ResolvedLang } from '@/shared/types'
+import type { DetectedPanelTab, ExtensionUpdateInfo, PanelSession, ResolvedLang } from '@/shared/types'
 import { translate } from '@/shared/i18n'
+import { formatVersionLabel } from '@/shared/update'
 
 const props = defineProps<{
   lang: ResolvedLang
+  extensionVersion: string
+  updateInfo: ExtensionUpdateInfo | null
+  checkingUpdate: boolean
+  updateFeedback: 'idle' | 'latest' | 'error'
   session: PanelSession | null
   lastPanelOrigin: string
   scanTabs: () => Promise<DetectedPanelTab[]>
@@ -22,10 +27,25 @@ const emit = defineEmits<{
   (e: 'back'): void
   (e: 'open-panel'): void
   (e: 'disconnect'): void
+  (e: 'check-update'): void
+  (e: 'download-update'): void
 }>()
 
 const t = (key: Parameters<typeof translate>[1], params?: Record<string, string | number>) =>
   translate(props.lang, key, params)
+
+const installedVersionLabel = computed(() => formatVersionLabel(props.extensionVersion))
+const latestVersionLabel = computed(() => formatVersionLabel(props.updateInfo?.latestVersion || ''))
+const hasUpdate = computed(() => Boolean(props.updateInfo?.hasUpdate && latestVersionLabel.value))
+const checkUpdateButtonText = computed(() => {
+  if (props.checkingUpdate)
+    return t('checkingUpdateBtn')
+  if (props.updateFeedback === 'latest')
+    return t('alreadyLatestBtn')
+  if (props.updateFeedback === 'error')
+    return t('checkUpdateFailedBtn')
+  return t('checkUpdateBtn')
+})
 
 const scanning = ref(false)
 const detectedTabs = ref<DetectedPanelTab[]>([])
@@ -199,17 +219,71 @@ onMounted(() => {
 
 <template>
   <div class="settings-view">
-    <!-- 顶部子页面栏（完全对齐同步收藏夹与主站弹窗头） -->
+    <!-- 顶部子页面栏：返回 + 连接设置 + 插件版本 [版本号] + 检查更新 -->
     <header class="sub-header">
       <div class="sub-header-left">
-        <button type="button" class="ghost-icon-btn" :aria-label="t('backToQuickAdd')" @click="emit('back')">
+        <button type="button" class="ghost-icon-btn back-btn" :aria-label="t('backToQuickAdd')" @click="emit('back')">
           <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
             <polyline points="15 18 9 12 15 6" />
           </svg>
         </button>
         <h1 class="sub-title">{{ t('settingsTitle') }}</h1>
+        <span class="sub-header-sep" aria-hidden="true" />
+        <div class="ext-version-meta">
+          <span class="ext-version-label">{{ t('extensionVersionLabel') }}</span>
+          <span v-if="installedVersionLabel" class="ext-version-pill tabular">{{ installedVersionLabel }}</span>
+        </div>
       </div>
+
+      <button
+        type="button"
+        class="update-check-btn"
+        :class="{
+          'is-latest': !checkingUpdate && updateFeedback === 'latest',
+          'is-error': !checkingUpdate && updateFeedback === 'error',
+        }"
+        :disabled="checkingUpdate"
+        @click="emit('check-update')"
+      >
+        <svg
+          v-if="checkingUpdate"
+          class="update-spin-svg"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <path d="M21 12a9 9 0 1 1-6.219-8.56" />
+        </svg>
+        <span>{{ checkUpdateButtonText }}</span>
+      </button>
     </header>
+
+    <!-- 发现新版本提示条（打开弹窗后台自动检查或手动点击检查后按需展示） -->
+    <div v-if="hasUpdate" class="update-banner" role="status">
+      <div class="update-banner-left">
+        <svg class="update-banner-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="9.5" />
+          <path d="M12 16V8" />
+          <path d="m8.5 11.5 3.5-3.5 3.5 3.5" />
+        </svg>
+        <span class="update-banner-text">
+          <span>{{ t('updateAvailablePrefix') }}</span>
+          <span class="update-banner-ver tabular">{{ latestVersionLabel }}</span>
+        </span>
+      </div>
+      <button type="button" class="update-download-btn" @click="emit('download-update')">
+        <svg class="download-btn-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+          <polyline points="7 10 12 15 17 10" />
+          <line x1="12" y1="15" x2="12" y2="3" />
+        </svg>
+        <span>{{ t('downloadUpdateBtn') }}</span>
+      </button>
+    </div>
 
     <div class="settings-body">
       <!-- 1. 当前连接状态 -->
@@ -371,24 +445,213 @@ onMounted(() => {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 16px 16px 14px;
+  gap: 8px;
+  padding: 13px 14px 12px;
   border-bottom: 1px solid var(--sp-border);
   background-color: var(--sp-surface);
+  flex-shrink: 0;
 }
 
 .sub-header-left {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
+  min-width: 0;
+}
+
+.back-btn {
+  width: 24px;
+  height: 24px;
+  margin-left: -2px;
+  flex-shrink: 0;
 }
 
 .sub-title {
   margin: 0;
-  font-size: 16px;
+  font-size: 14.5px;
   font-weight: 600;
-  line-height: 1.4;
+  line-height: 1.35;
   letter-spacing: -0.015em;
   color: var(--sp-ink);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.sub-header-sep {
+  width: 1px;
+  height: 12px;
+  background-color: var(--sp-border-strong);
+  margin: 0 1px;
+  flex-shrink: 0;
+}
+
+.ext-version-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+}
+
+.ext-version-label {
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.2;
+  color: var(--sp-ink-secondary);
+  white-space: nowrap;
+}
+
+.ext-version-pill {
+  display: inline-flex;
+  align-items: center;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: var(--sp-ui-radius-pill);
+  background-color: var(--sp-subtle);
+  color: var(--sp-ink-secondary);
+  font-size: 10.5px;
+  font-weight: 500;
+  line-height: 1;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.update-check-btn {
+  height: 26px;
+  padding: 0 9px;
+  border-radius: var(--sp-ui-radius-xs);
+  border: 1px solid var(--sp-border);
+  background-color: var(--sp-surface);
+  color: var(--sp-ink-secondary);
+  font-size: 11.5px;
+  font-weight: 500;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  white-space: nowrap;
+  flex-shrink: 0;
+  transition:
+    border-color var(--sp-dur-fast) var(--sp-ease),
+    background-color var(--sp-dur-fast) var(--sp-ease),
+    color var(--sp-dur-fast) var(--sp-ease),
+    transform var(--sp-dur-fast) var(--sp-ease);
+}
+
+.update-check-btn:hover:not(:disabled) {
+  border-color: var(--sp-hover-border);
+  color: var(--sp-accent);
+}
+
+.update-check-btn:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+.update-check-btn:disabled {
+  opacity: 0.72;
+}
+
+.update-check-btn.is-latest {
+  border-color: transparent;
+  background-color: var(--sp-emerald-bg);
+  color: var(--sp-emerald);
+}
+
+.update-check-btn.is-error {
+  border-color: var(--sp-crimson-border);
+  background-color: var(--sp-crimson-bg);
+  color: var(--sp-crimson);
+}
+
+@keyframes spin-update {
+  to { transform: rotate(360deg); }
+}
+
+.update-spin-svg {
+  width: 12px;
+  height: 12px;
+  flex-shrink: 0;
+  animation: spin-update 0.8s linear infinite;
+}
+
+.update-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 16px;
+  border-bottom: 1px solid var(--sp-border);
+  background-color: var(--sp-accent-tint);
+  flex-shrink: 0;
+}
+
+.update-banner-left {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.update-banner-svg {
+  width: 14px;
+  height: 14px;
+  color: var(--sp-accent);
+  flex-shrink: 0;
+}
+
+.update-banner-text {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--sp-ink);
+  white-space: nowrap;
+}
+
+.update-banner-ver {
+  color: var(--sp-accent);
+  font-weight: 600;
+}
+
+.update-download-btn {
+  height: 24px;
+  padding: 0 10px;
+  border-radius: var(--sp-ui-radius-xs);
+  border: 1px solid var(--sp-btn-primary-border);
+  background-color: var(--sp-btn-primary-bg);
+  color: var(--sp-btn-primary-text);
+  font-size: 11.5px;
+  font-weight: 500;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  white-space: nowrap;
+  flex-shrink: 0;
+  box-shadow: var(--sp-btn-primary-shadow);
+  transition:
+    background-color var(--sp-dur-fast) var(--sp-ease),
+    border-color var(--sp-dur-fast) var(--sp-ease),
+    transform var(--sp-dur-fast) var(--sp-ease);
+}
+
+.update-download-btn:hover {
+  background-color: var(--sp-btn-primary-hover);
+  border-color: var(--sp-btn-primary-border-hover);
+  color: #FFFFFF;
+}
+
+.update-download-btn:active {
+  background-color: var(--sp-btn-primary-pressed);
+  transform: scale(0.97);
+}
+
+.download-btn-svg {
+  width: 12px;
+  height: 12px;
+  flex-shrink: 0;
 }
 
 .settings-body {
